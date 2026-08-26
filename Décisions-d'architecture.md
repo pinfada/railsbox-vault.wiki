@@ -1,0 +1,30 @@
+# Décisions d'architecture (ADR)
+
+Chaque décision est un fichier versionné sous [`docs/decisions/`](https://github.com/pinfada/railsbox-vault/tree/main/docs/decisions). Un ADR accepté n'est modifié que par amendement daté ; il est révisé par un nouvel ADR si l'un de ses faits fondateurs change. Les spikes qui les ont produits vivent sous [`docs/spikes/`](https://github.com/pinfada/railsbox-vault/tree/main/docs/spikes).
+
+| ADR | Décision | Jalon |
+| --- | --- | --- |
+| [0001](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0001-produit-et-depot-separes.md) | RailsBox Vault est un produit et un dépôt séparés de RailsBox Live. | 0 |
+| [0002](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0002-topologie-origine-de-confiance.md) | La frontière coquille / application est une frontière d'origine : le document applicatif vit sur une origine distincte. | 0 |
+| [0003](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0003-backend-de-blocs-v86.md) | Le backend de blocs v86 est un adaptateur ; la barrière de durabilité est un pont posé à l'exécution (pas de rebuild de v86). | 0 |
+| [0004](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0004-sqlite-pour-l-application-de-reference.md) | SQLite porte l'invariant de l'application de référence. | 0 |
+| [0005](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0005-qualification-de-la-reprise.md) | La reprise se qualifiera par un instantané lié à une génération arrêtée ; le gate de 60 s reste fermé d'ici là. | 1 |
+| [0006](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0006-conduite-refus-persistance.md) | La coquille ne promet jamais une durabilité qu'elle ne tient pas (conduite quand `persist()` est refusé). | 1 |
+| [0007](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0007-manifeste-de-volume.md) | Le manifeste versionné lie format, runtime, application et géométrie. | 2 |
+| [0008](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0008-format-d-archive-d-export.md) | Le format d'archive lie manifeste, contenu et empreinte vérifiable. | 2 |
+| [0009](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0009-restauration-inter-origine.md) | La restauration vérifie avant d'écrire et n'identifie le volume qu'après l'avoir relu ; ouvreur unique en écriture. | 2 |
+| [0010](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0010-isolation-multi-origine.md) | La distribution n'impose pas l'isolation multi-origine (COEP) ; COOP `same-origin` seul reste recommandé, différé vers la chaîne de publication. | 0 |
+| [0011](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0011-migration-de-format-et-reprise.md) | La migration va d'un format au suivant, exige une preuve avant de muter, et reprend depuis son journal. | 2 |
+| [0012](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0012-support-des-scenarios-de-bout-en-bout.md) | Les scénarios de bout en bout s'exécutent sur un profil de navigateur persistant, donc sur un OPFS adossé au disque. | 2 |
+| [0013](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0013-csp-de-la-coquille-et-boucle-de-v86.md) | La CSP de la coquille ne change pas ; v86 bat grâce à une boucle d'ordonnancement fournie par Vault, posée dans les Workers. | 5 |
+| 0014 | _En cours (#16)_ : mécanisme de génération transactionnelle récupérable, décidé par mesure. | 3 |
+
+## Spikes
+
+- [#35 — topologie d'origine de confiance](https://github.com/pinfada/railsbox-vault/blob/main/docs/spikes/0035-topologie-origine-de-confiance.md) → ADR 0002
+- [#4 — backend de blocs v86](https://github.com/pinfada/railsbox-vault/blob/main/docs/spikes/0004-backend-de-blocs-v86.md) → ADR 0003
+- [#41 — coût de l'isolation multi-origine](https://github.com/pinfada/railsbox-vault/blob/main/docs/spikes/0041-isolation-coop-coep.md) → ADR 0010
+
+## Invariants de sécurité nommés
+
+Le [modèle de menace](https://github.com/pinfada/railsbox-vault/blob/main/SECURITY.md) nomme les invariants que le code doit tenir et que les tests exercent : `SEC-ORIGIN-001` (frontière d'origine), `SEC-DURABLE-001` (une écriture acquittée par une barrière est durable), `SEC-UPDATE-001` (un volume ne s'ouvre en écriture qu'identifié par son manifeste). Un invariant énoncé sans code qui l'exerce n'est pas accepté en revue.

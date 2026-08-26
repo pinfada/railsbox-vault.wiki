@@ -1,0 +1,14 @@
+**RailsBox Vault**
+
+- [Accueil](Home)
+- [État du projet](État-du-projet)
+- [Décisions d'architecture](Décisions-d'architecture)
+- [Commandes et suites de tests](Commandes-et-suites-de-tests)
+- [Glossaire](Glossaire)
+- [Contribuer](Contribuer)
+
+---
+
+- [Dépôt](https://github.com/pinfada/railsbox-vault)
+- [Feuille de route #31](https://github.com/pinfada/railsbox-vault/issues/31)
+- [`docs/`](https://github.com/pinfada/railsbox-vault/tree/main/docs)

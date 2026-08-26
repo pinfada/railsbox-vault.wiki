@@ -1,0 +1,36 @@
+# Contribuer
+
+_Le contrat complet est dans [`CONTRIBUTING.md`](https://github.com/pinfada/railsbox-vault/blob/main/CONTRIBUTING.md) et [`docs/governance.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/governance.md) ; l'accueil dans [`docs/team-start.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/team-start.md)._
+
+## Une tranche = une issue = une pull request
+
+- On ne prend qu'une issue `status:ready`, dont la Definition of Ready est satisfaite (résultat explicite, dépendances fermées, scénario automatisable, niveau de preuve et commande connus, périmètre révisable). Une issue `status:epic` n'est pas assignable.
+- La PR ferme une seule issue (`Closes #…`), livre la plus petite tranche verticale, reste en **brouillon** tant que sa preuve n'est pas complète.
+
+## La boucle TDD est une preuve, pas un slogan
+
+1. **Rouge** — le test ajouté échoue pour la raison attendue, et cette raison figure dans le message de commit.
+2. **Vert** — le changement minimal fait passer le test et les régressions.
+3. **Refactorisation** — la suite reste verte.
+
+Un simple « tests ajoutés » n'est pas une preuve : la sortie réelle du rouge et du vert est dans la PR.
+
+## Niveaux de preuve
+
+`unitaire` (format, codec, règle pure) → `intégration navigateur` (Worker, OPFS, WebCrypto) → `intégration VM` (v86 ↔ stockage) → `bout en bout` (vraie application Rails, fermeture et reprise) → `résilience` (arrêt brutal, écriture partielle, corruption, rejeu) → `sécurité` (franchissement d'origine, fuite, altération). Chaque issue choisit le niveau le plus bas capable de prouver son résultat.
+
+## Ce que la revue refuse
+
+- Une phrase de documentation plus large que le code (« jamais », « unique », « aucun » sans test qui le tienne).
+- Un invariant de `SECURITY.md` énoncé sans chemin de code qui l'exerce.
+- Un test qui ne peut pas rougir ; un retry ou un `skip` qui masque une instabilité.
+- Une mesure sur un seul essai présentée comme une preuve de non-régression.
+- Une conclusion d'ADR qui n'est pas portée par une mesure rejouable.
+
+## Contrôles obligatoires
+
+`main` est protégée : historique linéaire, conversations résolues, et le job CI **« Qualité et tests »** (`npm run check`) vert. Les suites longues (« Intégration VM », « Reprise MVP », « Image de référence ») sont périodiques ou déclenchées par la PR et ne bloquent pas la fusion — mais un échec y est un fait à expliquer, pas à ignorer.
+
+## Conventions
+
+Tout en français : code, commits (format conventionnel `type: description`), PR, documentation. Fichiers sous 800 lignes, fonctions sous 50, erreurs typées, pas de `console.log`, pas de mutation d'objets partagés.
