@@ -17,7 +17,7 @@ Chaque décision est un fichier versionné sous [`docs/decisions/`](https://gith
 | [0011](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0011-migration-de-format-et-reprise.md) | La migration va d'un format au suivant, exige une preuve avant de muter, et reprend depuis son journal. | 2 |
 | [0012](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0012-support-des-scenarios-de-bout-en-bout.md) | Les scénarios de bout en bout s'exécutent sur un profil de navigateur persistant, donc sur un OPFS adossé au disque. | 2 |
 | [0013](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0013-csp-de-la-coquille-et-boucle-de-v86.md) | La CSP de la coquille ne change pas ; v86 bat grâce à une boucle d'ordonnancement fournie par Vault, posée dans les Workers. | 5 |
-| 0014 | _En cours (#16)_ : mécanisme de génération transactionnelle récupérable, décidé par mesure. | 3 |
+| [0014](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0014-generation-transactionnelle.md) | Une génération est déposée dans un journal d'intention et validée par une racine d'un secteur, alternée entre deux pages ; un volume rouvert présente la dernière génération validée, ou refuse. | 3 |
 
 ## Spikes
 
