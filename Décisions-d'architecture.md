@@ -18,6 +18,7 @@ Chaque décision est un fichier versionné sous [`docs/decisions/`](https://gith
 | [0012](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0012-support-des-scenarios-de-bout-en-bout.md) | Les scénarios de bout en bout s'exécutent sur un profil de navigateur persistant, donc sur un OPFS adossé au disque. | 2 |
 | [0013](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0013-csp-de-la-coquille-et-boucle-de-v86.md) | La CSP de la coquille ne change pas ; v86 bat grâce à une boucle d'ordonnancement fournie par Vault, posée dans les Workers. | 5 |
 | [0014](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0014-generation-transactionnelle.md) | Une génération est déposée dans un journal d'intention et validée par une racine d'un secteur, alternée entre deux pages ; un volume rouvert présente la dernière génération validée, ou refuse. | 3 |
+| [0015](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0015-proprietes-cryptographiques-du-format.md) | Cinq menaces (modification, déplacement, rejeu, troncature, mélange) reçoivent chacune une propriété et un test négatif ; AES-256-GCM via WebCrypto, nonces aléatoires (l'unicité ne dépend d'aucun état durable), racine authentifiée, budget de clé 2^31 ; spécification exécutable avec vecteurs figés pour #18/#19. | 4 |
 
 ## Spikes
 
