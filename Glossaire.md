@@ -26,6 +26,18 @@ Les termes tels que le dépôt les emploie. Quand un terme porte une décision, 
 
 **Migration** — Le passage d'un format de manifeste au suivant, exigeant une preuve de sauvegarde, reprenant depuis un journal voisin, refusant le downgrade. ADR 0011.
 
+**Témoin (de dernière séquence)** — Le voisin `<volume>.temoin` qui date la séquence : il rend détectable le retour arrière PARTIEL du support, et sa séquence est confrontée à celle de la racine à l'ouverture ; à la reprise, il présente le plancher de séquence. ADR 0019.
+
+**Enveloppe (de clé)** — Le quatrième voisin `<volume>.cles` dans l'origine de confiance : deux pages alternées, jusqu'à huit emplacements portant chacun la clé de volume enveloppée sous AES-256-GCM avec son identité en données associées — jamais `AES-KW`. Créer, ouvrir, ajouter, remplacer et révoquer sont atomiques ; le fichier de volume reste identique à l'octet après chaque rotation ; une clé révoquée et une clé inconnue rendent le même refus. ADR 0020.
+
+**DEK / KEK** — La DEK est la clé aléatoire du volume, celle qui scelle ; la KEK est la clé de déverrouillage qui l'enveloppe, dérivée d'un geste — et rien d'autre ne descend d'elle. Les séparer est l'objet de #21. ADR 0020, 0021.
+
+**Dérivateur** — L'objet à deux membres de l'ADR 0021 (`type`, `deriver`) qui rend une KEK `CryptoKey` **non extractible** à partir d'un geste. Deux types à contrat commun : `phrase`, par Argon2id RFC 9106 calculé par un artefact WebAssembly vendu dans le dépôt ; `webauthn-prf`, par l'extension `prf`. Les deux étirent leur matériau par HKDF-SHA-256 dont l'info lie volume, emplacement et version.
+
+**Emplacement** — Une case de l'enveloppe portant la DEK enveloppée sous une KEK, avec ses paramètres publics et son sel (16 octets pour une phrase, 32 pour une passkey). Une révocation retire l'emplacement. ADR 0020, 0021.
+
+**Épinglage (v86)** — L'ensemble v86 (octets, manifeste `vendor/v86/MANIFEST.json`, licences) épinglé par empreintes SHA-256 et changé **d'un bloc** à chaque montée de version : `npm run vm:fetch` les remplace ensemble, `npm run vm:check` échoue si l'un ne correspond plus. ADR 0003, 0023.
+
 **Bail d'écriture** — Le verrou qui garantit un écrivain unique par volume entre onglets et Workers (#8).
 
 **Budget de stockage** — Les diagnostics quota / persistance / espace ; aucune suppression automatique ; conduite quand `persist()` est refusé. ADR 0006.

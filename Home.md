@@ -8,7 +8,7 @@ Ce wiki est un **point d'entrée**. La documentation de référence vit dans le 
 
 > **Pas encore utilisable.** RailsBox Vault est expérimental, ne protège aucune donnée réelle et ne doit pas être utilisé en production. Voir [État du projet](État-du-projet) pour les gates et ce qui est réellement prouvé.
 
-En une phrase : la **persistance locale** et la **portabilité** sont démontrées par des tests de bout en bout sur une vraie application Rails ; le chiffrement, le déverrouillage, l'isolation de la coquille et la chaîne de publication ne sont pas commencés.
+En une phrase : la **persistance locale**, la **portabilité** et la **résilience transactionnelle** sont démontrées par des tests de bout en bout sur une vraie application Rails ; le volume est chiffré au format v3 avec sa fraîcheur exercée (ADR 0016, 0019), l'enveloppe de clé et la dérivation des clés de déverrouillage sont livrées (ADR 0020, 0021), et la chaîne de publication des deux origines est livrée et durcie (ADR 0017, 0022, 0023). Restent notamment la revue tierce du format (#20), la récupération et l'isolation de la coquille (#23, #24), le verrouillage (#25) et l'instantané de reprise (#65, en cours).
 
 ## Pages
 

@@ -8,30 +8,44 @@ _Détails, préconditions et niveaux de preuve dans [`docs/testing.md`](https://
 | --- | --- | --- |
 | `npm ci` | installe les dépendances ; `npx playwright install` pour les moteurs | — |
 | `npm start` | sert la coquille et l'origine applicative avec leurs en-têtes (CSP stricte) | — |
-| `npm run check` | **le contrôle obligatoire de `main`** : lint, format, unitaires, navigateur (3 moteurs), compatibilité — c'est le job CI « Qualité et tests » | ≈ 2–4 min |
+| `npm run check` | **le contrôle obligatoire de `main`** : lint, format, unitaires, navigateur (3 moteurs), compatibilité et chaîne de publication (`publier:check`) — c'est le job CI « Qualité et tests » | moins de 2 min hors installation |
 | `npm run test:unit` | tests Node sur les modules purs (`tests/unit/`) | quelques secondes |
 | `npm run test:browser` | tests Playwright de frontière et d'intégration navigateur (`tests/browser/`) | ≈ 1 min |
 | `npm run test:compat` | sonde de capacités sur Chromium, Firefox, WebKit | ≈ 20 s |
+| `npm run test:spike:apps` | la frontière entre deux applications (#46, ADR 0018), trois moteurs, seule | ≈ 35 s |
+| `npm run test:deverrouillage` | la frontière du déverrouillage seule, sur les trois moteurs (ADR 0021, #22) ; `VAULT_MESURER_DERIVATION=20` y ajoute la mesure du coût, hors `check` | — |
 
 ## Suites longues (jobs CI périodiques ou déclenchés par PR, non bloquants)
 
 | Commande | Ce qu'elle prouve | Préconditions | Durée |
 | --- | --- | --- | --- |
-| `npm run test:vm` | barrière de durabilité v86 → OPFS, boot du runtime sur 3 moteurs, **matrice de résilience** (injecteur d'arrêts + oracle, Chromium) | `npm run vm:fetch` | ≈ 1,5 min |
-| `npm run test:e2e` | les quatre scénarios de bout en bout sur l'image de référence Rails : reprise à froid hors ligne, export vérifiable, restauration inter-origine, migration — job « Reprise MVP » | image de référence (`npm run image:build`, Docker) + artefacts v86 ; profil persistant (ADR 0012) | ≈ 15–20 min |
+| `npm run test:vm` | barrière de durabilité v86 → OPFS, boot du runtime sur 3 moteurs, **matrice de résilience** (injecteur d'arrêts + oracle, Chromium), **fraîcheur du volume** (#19 : coupure pendant l'empreinte, coupure entre racine et témoin) et son coût à 512 Mio sur OPFS réel | `npm run vm:fetch` | ≈ 1,5 min |
+| `npm run test:e2e` | les scénarios de bout en bout sur l'image de référence Rails : reprise à froid hors ligne, export vérifiable, restauration inter-origine, migration, et l'enveloppe ouverte par KEK avec rotation puis boot à froid (#21) — job « Reprise MVP » | image de référence (`npm run image:build`, Docker) + artefacts v86 ; profil persistant (ADR 0012) | ≈ 15–20 min |
 | `npm run test:rythme` | non-régression du rythme de l'émulateur (5 boots entrelacés natif / boucle Vault) | idem | ≈ 18 min |
 | `npm run test:csp` | coût des configurations de CSP sur la boucle de v86 (mesure, pas de politique servie) | artefacts v86 | ≈ 2 min (Chromium) |
 | `npm run test:isolation` | coût de l'isolation multi-origine (spike #41) | artefacts v86 | ≈ 8 min / moteur |
 | `npm run test:vm:reference` | boot à froid réel de l'image de référence (job « Image de référence ») | image + Docker | ≈ 10 min |
 
+## Chaîne de publication (#45, ADR 0017 — livrée le 28 août)
+
+| Commande | Ce qu'elle fait |
+| --- | --- |
+| `npm run publier` | construit les deux arborescences (coquille et application) depuis un commit |
+| `npm run publier:verifier` | recalcule les empreintes d'une arborescence publiée et les compare |
+| `npm run publier:temoin` | relève la politique d'en-têtes **réellement reçue** sur les deux origines et les trois natures d'artefact (ADR 0023), par un `fetch` émis depuis la page |
+| `npm run publier:sonde:meta` | mesure ce qu'une CSP par `<meta http-equiv>` applique |
+| `npm run publier:sonde:hebergement` | sonde les en-têtes servis et la Public Suffix List (réseau) ; `--hors-ligne` rejoue le dernier relevé |
+| `npm run publier:check` | **la preuve haute de la chaîne** : construit dans `artifacts/publication-check`, vérifie les deux origines, puis joue le témoin d'en-têtes — rattaché à `npm run check` (≈ 4 s) |
+
 ## Artefacts et outillage
 
 | Commande | Rôle |
 | --- | --- |
-| `npm run vm:fetch` / `npm run vm:check` | récupère et vérifie les artefacts v86 épinglés : empreintes **et** garde de mémoire WebAssembly (ADR 0010, #75) |
+| `npm run vm:fetch` / `npm run vm:check` | récupère et vérifie les artefacts v86 épinglés : empreintes **et** garde de mémoire WebAssembly (ADR 0010, #75) ; `vm:check` échoue si un artefact manque ou ne correspond plus au manifeste (ADR 0023) |
 | `npm run image:build` / `image:manifest` | construit l'image Linux/Rails de référence (Docker) et son manifeste d'empreintes |
 | `npm run isolation:inventaire` | inventaire de ce qui dépend de `SharedArrayBuffer` / `crossOriginIsolated` |
 | `npm run app:test` | tests de l'application Rails de référence |
+| `node tools/mesurer-memoire.mjs` | banc de l'empreinte mémoire **réelle** des processus navigateur pendant la reprise (#67) : la mémoire résidente de tous les processus, échantillonnée pendant que le guest boote ; mesurable sous Chromium seulement (CDP), hors `npm run check` — la mesure reste à publier dans `docs/quality-attributes.md` |
 
 ## Ce que « vert » veut dire ici
 
