@@ -26,7 +26,15 @@ Les termes tels que le dépôt les emploie. Quand un terme porte une décision, 
 
 **Migration** — Le passage d'un format de manifeste au suivant, exigeant une preuve de sauvegarde, reprenant depuis un journal voisin, refusant le downgrade. ADR 0011.
 
-**Témoin (de dernière séquence)** — Le voisin `<volume>.temoin` qui date la séquence : il rend détectable le retour arrière PARTIEL du support, et sa séquence est confrontée à celle de la racine à l'ouverture ; à la reprise, il présente le plancher de séquence. ADR 0019.
+**Témoin (de dernière séquence)** — Le voisin `<volume>.temoin` qui date la séquence : il rend détectable le retour arrière PARTIEL du support, et sa séquence est confrontée à celle de la racine à l'ouverture ; à la reprise, il présente le plancher de séquence. Il est écrit APRÈS la racine et sa barrière ; absent, il ne prouve rien ; scellé, il refuse une séquence inventée mais pas une copie authentique rejouée (#142, limite écrite). ADR 0019.
+
+**Racine (de génération)** — Le secteur scellé qui VALIDE une génération dans le journal `<volume>.gen` : séquence, génération, nombre d'entrées, empreinte de la suite, et depuis #19 l'empreinte de la région d'authentification. Deux emplacements alternés ; la racine de plus haute séquence lisible fait autorité, et ce que la charge contient au-delà est écarté sous un code publié. ADR 0014, 0019.
+
+**Instantané (de reprise)** — Le voisin `<volume>.instantane` : l'état de l'émulateur (RAM invitée et delta du rootfs) chiffré sous la clé de volume, lié à la génération validée par ses données associées. Il n'est utilisé que s'il décrit exactement le volume présent ; sinon il est écarté et retiré. Jamais une source de vérité. ADR 0024.
+
+**Étiquette de domaine** — La chaîne qui entre dans les données associées d'un objet scellé et nomme son magasin (`…/v1/bloc` pour un secteur du volume, `…/v1/enregistrement` pour un enregistrement du journal, une autre pour une racine) : c'est elle, et non le rang, qui empêche d'épisser un objet d'un magasin à la place d'un autre (#143). ADR 0016.
+
+**Dossier de revue, registre** — `docs/format-de-volume-v3.md` (la spécification autonome du format, avec ses codes de refus et ce que le format ne protège pas), les vecteurs figés et le vérificateur indépendant, le gabarit de constat et `docs/revue-externe/registre.md`, qui porte chaque constat reçu avec sa sévérité, sa disposition (`corrigé`, `accepté`, `réfuté`) et sa preuve — le numéro de la PR, jamais une empreinte seule, parce que la fusion par rebase réécrit les empreintes. #20.
 
 **Enveloppe (de clé)** — Le quatrième voisin `<volume>.cles` dans l'origine de confiance : deux pages alternées, jusqu'à huit emplacements portant chacun la clé de volume enveloppée sous AES-256-GCM avec son identité en données associées — jamais `AES-KW`. Créer, ouvrir, ajouter, remplacer et révoquer sont atomiques ; le fichier de volume reste identique à l'octet après chaque rotation ; une clé révoquée et une clé inconnue rendent le même refus. ADR 0020.
 

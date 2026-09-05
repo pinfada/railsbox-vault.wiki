@@ -19,8 +19,9 @@ _Détails, préconditions et niveaux de preuve dans [`docs/testing.md`](https://
 
 | Commande | Ce qu'elle prouve | Préconditions | Durée |
 | --- | --- | --- | --- |
-| `npm run test:vm` | barrière de durabilité v86 → OPFS, boot du runtime sur 3 moteurs, **matrice de résilience** (injecteur d'arrêts + oracle, Chromium), **fraîcheur du volume** (#19 : coupure pendant l'empreinte, coupure entre racine et témoin) et son coût à 512 Mio sur OPFS réel | `npm run vm:fetch` | ≈ 1,5 min |
-| `npm run test:e2e` | les scénarios de bout en bout sur l'image de référence Rails : reprise à froid hors ligne, export vérifiable, restauration inter-origine, migration, et l'enveloppe ouverte par KEK avec rotation puis boot à froid (#21) — job « Reprise MVP » | image de référence (`npm run image:build`, Docker) + artefacts v86 ; profil persistant (ADR 0012) | ≈ 15–20 min |
+| `npm run test:vm` | barrière de durabilité v86 → OPFS, boot du runtime sur 3 moteurs, **matrice de résilience** (injecteur d'arrêts + oracle, Chromium, trois graines), **fraîcheur du volume** (#19 : coupure pendant l'empreinte, coupure entre racine et témoin) et son coût à 512 Mio sur OPFS réel, **instantané de reprise** (#65 : capture, reprise qui écrit, boot à froid qui retrouve les deux marques) | `npm run vm:fetch` | ≈ 18 min (job « Intégration VM », budget 45 min) |
+| `npm run test:e2e` | les scénarios de bout en bout sur l'image de référence Rails : reprise à froid hors ligne, export vérifiable, restauration inter-origine, migration, enveloppe ouverte par KEK avec rotation puis boot à froid (#21), reprise par instantané (#65) — job « Reprise MVP » | image de référence (`npm run image:build`, Docker) + artefacts v86 ; profil persistant (ADR 0012) | ≈ 36 min en CI |
+| workflow `Mesure de la reprise` (manuel) | le protocole de l'ADR 0005 sur l'exécutant GitHub (4 vCPU / 16 Go) : échauffement puis dix essais, reprise et boot à froid, invariant vérifié — c'est ce relevé qui a ouvert le gate « reprise » | déclenchement à la main sur `main` | ≈ 40 min |
 | `npm run test:rythme` | non-régression du rythme de l'émulateur (5 boots entrelacés natif / boucle Vault) | idem | ≈ 18 min |
 | `npm run test:csp` | coût des configurations de CSP sur la boucle de v86 (mesure, pas de politique servie) | artefacts v86 | ≈ 2 min (Chromium) |
 | `npm run test:isolation` | coût de l'isolation multi-origine (spike #41) | artefacts v86 | ≈ 8 min / moteur |
@@ -45,6 +46,8 @@ _Détails, préconditions et niveaux de preuve dans [`docs/testing.md`](https://
 | `npm run image:build` / `image:manifest` | construit l'image Linux/Rails de référence (Docker) et son manifeste d'empreintes |
 | `npm run isolation:inventaire` | inventaire de ce qui dépend de `SharedArrayBuffer` / `crossOriginIsolated` |
 | `npm run app:test` | tests de l'application Rails de référence |
+| `node tools/verifier-vecteurs.mjs` | **vérificateur indépendant** du dossier de revue du format v3 (#20) : réimplémente les encodages depuis la spécification avec `node:crypto` seul et rejoue les vecteurs de `tests/vectors/` en une commande, sans le produit ; vert = la spécification et les octets figés concordent (100 vérifications) |
+| `node tools/figer-vecteurs-disposition.mjs` | régénère `tests/vectors/disposition-v3.json` par le chemin de production — jamais à la main ; un vecteur qui bouge est un changement de format |
 | `node tools/mesurer-memoire.mjs` | banc de l'empreinte mémoire **réelle** des processus navigateur pendant la reprise (#67) : la mémoire résidente de tous les processus, échantillonnée pendant que le guest boote ; mesurable sous Chromium seulement (CDP), hors `npm run check` — la mesure reste à publier dans `docs/quality-attributes.md` |
 
 ## Ce que « vert » veut dire ici
