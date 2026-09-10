@@ -8,12 +8,16 @@ _Détails, préconditions et niveaux de preuve dans [`docs/testing.md`](https://
 | --- | --- | --- |
 | `npm ci` | installe les dépendances ; `npx playwright install` pour les moteurs | — |
 | `npm start` | sert la coquille et l'origine applicative avec leurs en-têtes (CSP stricte) | — |
-| `npm run check` | **le contrôle obligatoire de `main`** : lint, format, unitaires, navigateur (3 moteurs), compatibilité et chaîne de publication (`publier:check`) — c'est le job CI « Qualité et tests » | moins de 2 min hors installation |
+| `npm run check` | **le contrôle obligatoire de `main`** : lint, format, unitaires, navigateur (3 moteurs), compatibilité, frontière de la coquille et chaîne de publication (`publier:check`) — c'est le job CI « Qualité et tests » | ≈ 5 min 30 s hors installation en local (campagnes de mutation ≈ 50 s, frontière de la coquille trois moteurs ≈ 2 min 30 s, fins d'onglet ≈ 55 s) ; **≈ 20–21 min en CI** (dernier relevé 20 min 42 s avant l'ajout des fins d'onglet, + ≈ 55 s), plafond porté à **28 min** le 9 septembre (#170) |
 | `npm run test:unit` | tests Node sur les modules purs (`tests/unit/`) | quelques secondes |
-| `npm run test:browser` | tests Playwright de frontière et d'intégration navigateur (`tests/browser/`) | ≈ 1 min |
-| `npm run test:compat` | sonde de capacités sur Chromium, Firefox, WebKit | ≈ 20 s |
+| `npm run test:browser` | tests Playwright de frontière et d'intégration navigateur (`tests/browser/`), spike ET coquille de produit | ≈ 2 min |
+| `npm run test:compat` | sonde de capacités sur Chromium, Firefox, WebKit | ≈ 20 s après installation |
+| `npm run test:spike:origin` | les deux suites de frontière d'origine seules | ≈ 1 min |
 | `npm run test:spike:apps` | la frontière entre deux applications (#46, ADR 0018), trois moteurs, seule | ≈ 35 s |
-| `npm run test:deverrouillage` | la frontière du déverrouillage seule, sur les trois moteurs (ADR 0021, #22) ; `VAULT_MESURER_DERIVATION=20` y ajoute la mesure du coût, hors `check` | — |
+| `npm run test:coquille` | frontière de la coquille de **produit** (#161, ADR 0028), application malveillante, trois moteurs, seule | ≈ 2 min 30 s |
+| `npm run test:coquille:deverrouillage` | le chemin de produit du déverrouillage (#162, ADR 0029) : les trois moyens, l'ancre saisie, le jeton de harnais inerte, trois moteurs | ≈ 1 min 15 s |
+| `npm run test:deverrouillage` | la frontière du déverrouillage seule (bancs), sur les trois moteurs (ADR 0021, #22) ; `VAULT_MESURER_DERIVATION=20` y ajoute la mesure du coût, hors `check` | — |
+| `npm run test:fins-d-onglet` | ce que les moteurs livrent aux fins d'onglet (#170, ADR 0032), 3 moteurs + un projet fenêtré Chromium pour le bfcache | ≈ 55 s |
 
 ## Suites longues (jobs CI périodiques ou déclenchés par PR, non bloquants)
 
@@ -26,6 +30,8 @@ _Détails, préconditions et niveaux de preuve dans [`docs/testing.md`](https://
 | `npm run test:csp` | coût des configurations de CSP sur la boucle de v86 (mesure, pas de politique servie) | artefacts v86 | ≈ 2 min (Chromium) |
 | `npm run test:isolation` | coût de l'isolation multi-origine (spike #41) | artefacts v86 | ≈ 8 min / moteur |
 | `npm run test:vm:reference` | boot à froid réel de l'image de référence (job « Image de référence ») | image + Docker | ≈ 10 min |
+
+Le job « Reprise MVP » (`.github/workflows/reprise.yml`, non bloquant, timeout 120 min) exécute `test:e2e` et y ajoute les scénarios les plus récents : `enveloppe-rotation-boot-froid.spec.mjs` (Rails ouvert par KEK, rotation, boot à froid, #21), `instantane-reprise.spec.mjs` (reprise par instantané qui écrit puis boot à froid qui retrouve les deux marques, #65) et `reprise-coquille-boot-froid.spec.mjs` (le premier scénario qui part de la coquille réelle : déverrouillage, boot Rails dans le Worker de confiance, verrouillage, réouverture par instantané — 3,1 min mesurées en local après #169, ADR 0031).
 
 ## Chaîne de publication (#45, ADR 0017 — livrée le 28 août)
 
@@ -50,8 +56,24 @@ _Détails, préconditions et niveaux de preuve dans [`docs/testing.md`](https://
 | `node tools/figer-vecteurs-disposition.mjs` | régénère `tests/vectors/disposition-v3.json` par le chemin de production — jamais à la main ; un vecteur qui bouge est un changement de format |
 | `node tools/mesurer-memoire.mjs` | banc de l'empreinte mémoire **réelle** des processus navigateur pendant la reprise (#67) : la mémoire résidente de tous les processus, échantillonnée pendant que le guest boote ; mesurable sous Chromium seulement (CDP), hors `npm run check` — la mesure reste à publier dans `docs/quality-attributes.md` |
 
+### Campagnes de mutation (chaque garde neuve réellement retirée du texte source, épreuve rejouée)
+
+| Outil | Portée | Relevé |
+| --- | --- | --- |
+| `node tools/muter-gardes-coquille.mjs` | `src/coquille/` (#161, ADR 0028) | 37/37 tuées |
+| `node tools/muter-gardes-cycle-de-vie.mjs` | le cycle de vie assemblé (#163, ADR 0030) | 27/27 tuées |
+| `node tools/muter-gardes-fins-d-onglet.mjs` | les fins d'onglet (#170, ADR 0032) | 18/18 tuées |
+| `node tools/muter-gardes-verrouillage.mjs` | verrouillage et délai d'inactivité (#169, ADR 0031) | 28/28 tuées |
+| `node tools/muter-gardes-recuperation.mjs` | le code de récupération (#147, ADR 0025) | 16/16 tuées |
+| `node tools/muter-gardes-revocation-urgence.mjs` | `revoquerToutSauf` et la page libre (#148, ADR 0026) | 8/8 tuées |
+| `node tools/muter-gardes-archive-recuperation.mjs` | l'enveloppe de récupération dans l'archive (#149, ADR 0027) | 15/15 tuées |
+| `node tools/muter-gardes-instantane.mjs` | l'instantané de reprise (#65, ADR 0024) | 13/13 tuées |
+
+Toutes rattachées à `npm run check`. Le moteur de mutation (`tools/moteur-de-mutation.mjs`) est partagé entre les campagnes ; il vérifie trois choses avant de déclarer un mutant tué : l'épreuve passait-elle avant la mutation, l'enfant a-t-il rendu un verdict, et le fichier muté reste-t-il lisible (`node --check`) — un enfant qui épuise son tas ou ne se relit plus est **non concluant**, jamais compté tué.
+
 ## Ce que « vert » veut dire ici
 
 - Une suite qui **ne peut pas rougir** est refusée en revue. Un test d'un scénario de résilience qui « attend » un état non atomique est vert parce qu'il rejoue et publie ce mélange, et il rougira quand #16 fermera la garantie.
 - Les mesures sont publiées avec leur bruit (étendue intra-série) ; un écart plus petit que le bruit est écrit « dans le bruit », jamais « aucun coût ».
 - Les injecteurs de pannes et de coupures ne sont jamais actifs hors harnais : ils exigent un jeton posé par la configuration de test, refusé bruyamment sinon.
+- **En cours (PR #180, non fusionnée au 10 septembre)** : une épreuve reprise par la CI n'est pas verte, elle est **tolérée** — le nombre de reprises est compté par `tools/compter-reprises.mjs` et publié dans le résumé de chaque run plutôt que masqué. Motif : sous Firefox, un `page.goto` vers `/index.html` expire environ une fois par passage complet de `npm run check`, dans des suites par ailleurs vertes (#178) ; cinq hypothèses (contention, chargement du cadre inter-origine, ralentissement serveur, Worker de module, trace Playwright) ont été mesurées et éliminées sans trouver la cause. Une navigation bloquée est bornée à soixante secondes plutôt que d'emporter tout le budget de l'épreuve.
