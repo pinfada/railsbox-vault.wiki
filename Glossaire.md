@@ -2,7 +2,13 @@
 
 Les termes tels que le dépôt les emploie. Quand un terme porte une décision, l'ADR est indiqué.
 
-**Coquille (de confiance)** — Le document et le Worker qui possèdent le volume, le bail d'écriture et, plus tard, les clés. Servie avec une CSP stricte (`default-src 'none'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `frame-ancestors 'none'`). ADR 0002, 0013.
+**Coquille (de confiance, puis de produit)** — Le document et le Worker qui possèdent le volume, le bail d'écriture et les clés. Servie avec une CSP stricte (`default-src 'none'`, `script-src 'self' 'wasm-unsafe-eval'`, `worker-src 'self'`, `frame-ancestors 'none'`). Décidée par l'ADR 0002 et l'ADR 0013, elle est **écrite depuis le 7 septembre** (#161, ADR 0028) : `public/index.html` et `public/main.mjs` sont la coquille de produit — jusque-là, ces fichiers ne faisaient que quinze et vingt-huit lignes et ne portaient ni clé, ni port, ni cadre applicatif. Elle déverrouille (ADR 0029), assemble le cycle de vie (ADR 0030) et verrouille (ADR 0031, 0032).
+
+**Worker de confiance** — `public/runtime-worker.mjs` : le Worker que la coquille de produit possède, qui détient les clés pendant tout le déverrouillage, ouvre le backend puis démarre la VM, et que la fermeture propre ou une coupure met à mort. « Le Worker qui détenait les clés est mort », jamais « les clés sont effacées » — c'est le vocabulaire que le dépôt tient (ADR 0021, décision 7 ; ADR 0031). ADR 0028, 0030, 0031.
+
+**Canal privilégié / port restreint** — Deux canaux disjoints du contrat de messages de la coquille (`src/coquille/contrat-de-messages.mjs`), avec chacun son vocabulaire : le **canal privilégié** relie la page de la coquille à son Worker de confiance et porte les gestes qui touchent les clés ; le **port restreint** (`MessagePort`) est transféré une seule fois vers le document applicatif encadré, après vérification du type, de l'origine et de la fenêtre émettrice de son annonce. Un type privilégié présenté sur le port restreint est refusé nommément (`VAULT_COQUILLE_PORT_PRIVILEGIE_REFUSE`). ADR 0028.
+
+**Les dix refus** — Les dix gestes interdits que la fixture hostile (`public/coquille-epreuve/`) essaie contre la coquille de produit, chacun refusé par un code typé, parmi les trente-huit sondes de sa suite de frontière (`tests/browser/coquille-frontiere.spec.mjs`). ADR 0028.
 
 **Origine applicative** — L'origine distincte sur laquelle vit le document de l'application Rails, dans une iframe `sandbox`. Le navigateur cloisonne son OPFS, ses verrous et ses cookies de ceux de la coquille : c'est une frontière, pas une convention. ADR 0002.
 
@@ -55,6 +61,18 @@ Les termes tels que le dépôt les emploie. Quand un terme porte une décision, 
 **Oracle (de classement)** — Le juge de #15 : après réouverture, chaque bloc est `ancien`, `nouveau`, `déchiré` ou `corrompu` ; le volume est `ancien`, `nouveau`, `mélange` ou `corrompu`. Il refuse le succès silencieux et exige un journal.
 
 **Boucle d'ordonnancement** — Le `scheduler.postTask` fourni par Vault (sur `MessageChannel`), toujours posé dans les Workers avant l'import de v86 ; fait battre le runtime sur les trois moteurs sous la CSP servie. ADR 0013.
+
+**Verrouiller** — Le geste qui EST la fermeture propre (arrêt de la VM, capture de l'instantané, `close()`, puis `terminate()` du Worker de confiance) suivie d'un rechargement de la coquille. « Verrouiller, c'est atteindre volontairement l'état que la mort du Worker atteint par accident : un seul état, deux chemins. » **Le Worker meurt, l'instantané survit** — depuis le 8 septembre, verrouiller ne retire plus l'instantané de reprise (révision datée de l'ADR 0024 décision 8) : rouvrir coûte l'ordre de la seconde plutôt qu'un boot à froid. Vocabulaire tenu : « le Worker qui détenait les clés est mort », jamais « les clés sont effacées ». ADR 0031.
+
+**Déclencheur (geste, inactivité)** — Ce qui atteint le verrouillage : un bouton « Verrouiller » (le geste), ou un délai d'inactivité de dix minutes que seule l'activité du document de la coquille remet à zéro — ni une barrière du guest, ni un message du cadre applicatif, ni la visibilité de l'onglet. Le délai est réglable par session seulement, jamais rangé sur l'appareil ; c'est un plancher, pas une ponctualité, vérifié à l'horloge au réveil de l'onglet plutôt qu'au réveil de la minuterie. ADR 0031.
+
+**Fins d'onglet** — Ce que les moteurs livrent réellement quand un onglet se ferme, navigue ailleurs, ou revient : `pagehide` (tue le Worker de confiance dès qu'il est vivant, quel que soit `persisted`), `pageshow` (recharge s'il est restauré depuis le bfcache), `freeze`/`resume` (jamais tué, l'échéance est vérifiée au réveil), `beforeunload`/`unload` (jamais branchés). Mesuré par moteur et par canal d'observation, daté du 9 septembre. ADR 0032.
+
+**Bfcache** (back/forward cache) — Le mécanisme par lequel un moteur restaure un document entier depuis un retour arrière au lieu de le recharger. Mesuré : Chromium le fait pour la coquille (y compris `no-cache`) en fenêtre réelle seulement ; Firefox et WebKit ne restaurent rien sous le harnais de mesure de #170. Un document restauré revient par le chemin du verrouillage réussi : la coquille recharge et redevient `verrouille`. ADR 0032, `docs/compatibility.md`.
+
+**Révision datée (d'un ADR)** — La façon dont le dépôt change un fait fondateur d'un ADR accepté sans réécrire le fichier : une note datée, à l'endroit précis qu'elle amende, qui renvoie au nouvel ADR. Exemples : la décision 6 de l'ADR 0020 (l'archive n'emporte pas l'enveloppe) révisée par l'ADR 0027 le 6 septembre ; la décision 8 de l'ADR 0024 (verrouillage retire l'instantané) révisée par l'ADR 0031 le 8 septembre. Un ADR révisé n'est pas réécrit ; sa condition d'abandon, quand elle existe, nomme d'avance ce qui déclencherait la révision.
+
+**Vert par vacuité / vert par reprise** — Deux façons dont un relevé peut mentir en passant au vert. **Vert par vacuité** : une suite qui n'a rien mesuré (un moteur qui n'atteint pas la capacité visée, un scénario ignoré) se déclare plutôt que de passer au vert silencieusement — c'est WebKit `indisponible` plutôt qu'absent, dans toute la matrice de compatibilité. **Vert par reprise** — règle **en cours (PR #180, non fusionnée au 10 septembre)** : une épreuve que la CI a dû rejouer pour qu'elle passe n'est pas verte, elle est **tolérée** ; le compte des reprises est publié dans le résumé du run plutôt que masqué (`tools/compter-reprises.mjs`), motivé par le flottement Firefox de #178.
 
 **Gate** — Une condition d'ouverture d'un usage (données sensibles, reprise, résilience, publication). Un gate reste **fermé** tant que sa preuve n'existe pas ; le dire est une règle du dépôt.
 
