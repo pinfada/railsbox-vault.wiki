@@ -4,6 +4,7 @@
 - [État du projet](État-du-projet)
 - [Décisions d'architecture](Décisions-d'architecture)
 - [Commandes et suites de tests](Commandes-et-suites-de-tests)
+- [Installer une application Rails extérieure](Installer-une-application-Rails-extérieure)
 - [Glossaire](Glossaire)
 - [Contribuer](Contribuer)
 
