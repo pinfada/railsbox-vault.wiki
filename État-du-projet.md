@@ -29,7 +29,7 @@ _Mis à jour le 19 septembre 2026 (jalons 0 à 5 clos ; revue externe du format 
 | 5 — Déverrouillage et origine de confiance | enveloppe de clé, dérivation, récupération, isolation de la coquille | **clos** (9 septembre) — #21 (ADR 0020), #22 (ADR 0021), #23 (ADR 0025–0027 : code de récupération, révocation d'urgence, archive et ancre de version), #24 (ADR 0028–0030 : coquille de produit, déverrouillage dans la coquille, cycle de vie assemblé), #25 (ADR 0031–0032 : verrouiller, fins d'onglet). #52 (ADR 0013) et #46 (ADR 0018), rattachés au jalon, étaient déjà livrés. |
 | 6 — Échanges chiffrés optionnels | enveloppe E2EE, API export/import, démonstrateur | **à venir — non commencé** (#26, #27, #28, tous `status:epic`) : le mainteneur a d'abord ouvert l'épique « parcours utilisateur » (#195). |
 | Épique #195 — parcours utilisateur | ce que l'on peut confier à une personne non technique | **P1, P2a, P2, P3 fusionnées** (13–16 septembre, ADR 0037–0040) ; #239 (accueil = « travailler », étape 9 facultative) fusionné le 19 septembre (PR #244) ; ferme par une relecture non technique (gate humain, décision du mainteneur) |
-| Épique #236 — application Rails extérieure | paquet applicatif immuable, données séparées, mise à jour sans perte malgré le déphasage des versions | **T1 et T2 fusionnées** (18 et 19 septembre, ADR 0041–0042) ; reste #250 (critique), #251, #247, #238, #241, #243, #245, #246, #248 |
+| Épique #236 — application Rails extérieure | paquet applicatif immuable, données séparées, mise à jour sans perte malgré le déphasage des versions | **T1 et T2 fusionnées** (18 et 19 septembre, ADR 0041–0042) ; se ferme avec le lot D ; reste #250 (critique, lot A), #251 (lot A), #247 et #238 (lot D) |
 
 ## En cours
 
@@ -39,7 +39,7 @@ _Mis à jour le 19 septembre 2026 (jalons 0 à 5 clos ; revue externe du format 
 - **#239 — corrigé (PR #244, fusionnée le 19 septembre, 00 h 14 UTC).** Diagnostic du 18 septembre : la visite guidée était linéaire, sans retour (antérieur, P2 #193), et la confirmation du code n'était plus mémorisée depuis l'amendement VULN-04 du 17 septembre — la feuille de secours redevenait la clé de tous les jours. Défi d'architecture, décision **simplifier** : l'accueil d'un coffre installé devient l'écran « travailler » ; la preuve qu'une feuille a ouvert est constatée par le Worker de confiance (secteur 1 du volume `coquille`), jamais affirmée par la page ; la confirmation de l'étape 3 devient une ouverture réelle par le code. Recette QA du 18 septembre : non fusionnable (quatre majeurs) ; le troisième (l'étape 9 détruisait la phrase quotidienne en révoquant) a demandé une décision du 19 septembre — l'étape 9 explique le geste et offre « Terminer sans révoquer » en plus de « Révoquer maintenant ». Contrôles : 327 mutants tués sur onze campagnes, revue de sécurité par exécution (0 CRITICAL, 0 HIGH), contre-recette (quatre majeurs corrigés).
 - **#236 — installer une application Rails extérieure, livré en deux tranches après un défi d'architecture ÉLARGIR le 17 septembre.** **T1** (PR #237, fusionnée le 18 septembre, 19 h 46 UTC, ADR 0041) : un paquet applicatif se fabrique depuis un dossier Rails hors du dépôt (`npm run app:paquet -- --source … --id … --version …`), sans copier secret ni historique Git ; le code (rootfs + paquet, partitions d'un `hda` composé) et les données (`hdb`) sont séparés ; le descripteur servi (v2) désigne le paquet par son empreinte. Revue de sécurité par exécution : 2 CRITICAL (secrets d'une source tierce non balayés — `.git/`, `vendor/`, `log/`, clés par environnement — et une graine plus petite que le disque annoncé admise), corrigés avant fusion. **T2** (PR #249, fusionnée le 19 septembre, 19 h 00 UTC, ADR 0042) : le manifeste du volume de données porte `app.id`, `app.version` et le schéma ; la coquille décide AVANT tout boot (refus d'une application étrangère, non servie, d'un retour arrière ou d'un schéma antérieur ; geste « Mettre à jour l'application » avec sauvegarde proposée et « Plus tard », rétention 1 du paquet précédent) ; une migration interrompue reprend seule sans perte de donnée. Deux passes de contrôle (revue de sécurité puis recette QA, corrections, contre-recette, contrôle ciblé d'une coupure en pleine migration) ont conclu fusionnable.
 - **Gate humain de l'épique #195** — une personne non technique, désignée par le mainteneur, suit les neuf écrans et leurs trois échecs sans aide ([`docs/parcours/relecture-p2.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/parcours/relecture-p2.md)). C'est la seule chose qui ferme l'épique, et une décision du mainteneur.
-- **Suite ordonnée** — tranche #250 (critique : un premier démarrage dont un morceau échoue enferme le coffre) + #251 (le premier clic après l'affichage de l'application est parfois perdu) + #252, puis un défi d'architecture avec veille de l'état de l'art sur #247 (magasin d'artefacts OPFS : ≈ 206 Mio retéléchargés à chaque démarrage) avant toute tranche 3 de #236 ; #210 (durabilité des applications tierces hors SQLite et ActiveStorage), #218 (retirer un code que l'on n'a plus sans détruire la passkey, sans remplacer la politique sans sélection explicite), #179 (fixture hostile : apparier les réponses plutôt que le FIFO), #223 et #176 (parcours et confiance : retenir la révocation achevée, expliquer cookies et OPFS, présence non forgeable), #197, #165 et #217 (E2E de reprise d'installation, arrêt initramfs, intermittents WebKit — un scénario voisin vert ne les ferme pas), #212 (image reproductible à l'octet), #191 (scinder le Worker, extraction séparée).
+- **Suite : depuis le 19 septembre, par LOT** (décision du mainteneur, [Stratégie de traitement des issues](Stratégie-de-traitement-des-issues)) plutôt qu'issue par issue. Vague 1 (en cours) : **lot A** — #250 (critique), #251, #252, #197. Vague 2 : lot B (#246, #242, #223) en parallèle du lot H (#191) et du défi C-K du lot D. Vague 3 : lot D (T3 de #236 : #247, #238, #151, puis mesures) puis lot C (#218, #245). Vague 4 : lots E et F en parallèle (#243, #165, #179, #231, #217), puis G (#232, #212). Vague 5 : lot I (#126, #76, #176), puis J après le jalon 6. Avant d'ouvrir un lot : #241 et #172 sont closes le 19 septembre (résolue par #249 ; absorbée par l'ADR 0033).
 
 
 ## Coquille de produit (jalon 5, ADR 0028–0032)
@@ -58,7 +58,16 @@ Demande du mainteneur le 17 septembre : « mettre en place les routines pour ins
 
 **T2** (PR #249, fusionnée le 19 septembre 2026, 19 h 00 UTC, `main` `730d09e`, [ADR 0042](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0042-le-dephasage-de-versions-le-schema-decide-avant-le-boot.md)) livre le déphasage de versions : le manifeste du volume de données porte `app.id`, `app.version` et le schéma ; la coquille décide AVANT tout boot, après le déverrouillage — application étrangère refusée, application non servie à cette adresse, retour arrière déclaré refusé (précédence SemVer), schéma antérieur refusé — et propose « Mettre à jour l'application » (sauvegarde proposée, migrations sous marqueur d'intention synchronisé, reprise seule après une coupure) ou « Plus tard » (rétention 1 du paquet précédent, de la même application). Les morceaux sont servis en gzip. Une première revue de sécurité (1 CRITICAL : la reprise après coupure acceptait une version inférieure au coffre, un retour arrière déguisé — et 2 HIGH) et une première recette QA (5 majeurs, dont un écran qui affirmait une chose fausse après une coupure) ont conclu non fusionnable ; corrigées, une contre-recette (2 réserves, corrigées) puis un contrôle ciblé — coupure provoquée en pleine migration Rails — ont conclu fusionnable : reprise aboutie, aucune donnée perdue.
 
-Reste ouvert : **#250** (critique, antérieur à T2 : un premier démarrage dont un morceau échoue enferme le coffre sous « Aucune application n'est livrée », sans geste de reprise), **#251** (le premier clic dans la coquille après l'affichage de l'application est parfois perdu), **#247** (le disque système, environ 206 Mio, est retéléchargé à chaque démarrage — magasin d'artefacts OPFS à instruire par un nouveau défi d'architecture, avec veille de l'état de l'art, avant toute tranche 3), #238 (pic mémoire au-dessus de la cible de 1,2 Gio), #241 (la graine de données, presque nulle, téléchargée en entier), #243 (E2E de mise à jour rouge sur poste lent), #245, #246, #248.
+Reste ouvert, par lot (voir [Stratégie de traitement des issues](Stratégie-de-traitement-des-issues)) :
+lot A, en cours — **#250** (critique, antérieur à T2 : un premier démarrage dont un morceau échoue
+enferme le coffre sous « Aucune application n'est livrée », sans geste de reprise), **#251** (le
+premier clic dans la coquille après l'affichage de l'application est parfois perdu), #252, #197 ;
+lot D, T3 de #236 — **#247** (le disque système, environ 206 Mio, est retéléchargé à chaque
+démarrage — magasin d'artefacts OPFS à instruire par un nouveau défi d'architecture, avec veille de
+l'état de l'art), #238 (pic mémoire au-dessus de la cible de 1,2 Gio), #151 ; lot E — #243 (E2E de
+mise à jour rouge sur poste lent) ; lot B — #246 ; lot C — #245 ; lot J, après le jalon 6 — #248
+(transfert différentiel). #241 (la graine de données, presque nulle, téléchargée en entier) est
+close le 19 septembre par la PR #249.
 
 ## Instantané de reprise (ADR 0024, révisé par l'ADR 0031)
 
@@ -93,5 +102,36 @@ La publication des deux origines sur un hébergeur capable d'en-têtes a été l
 
 ## Travail découvert ouvert
 
-#40 (Safari réel), #67 (mesure mémoire, banc livré), #76 (credentialless et COOP/COEP par Service Worker), #124 (sonder un hébergeur réel), #125 (effet du cache dans un navigateur), #126 (effet de `Permissions-Policy`), #151 (empreinte des artefacts v86 dans un Service Worker), #165 (E2E migration : invite initramfs après reprise, observé une fois), #172 (budget de scellements sur la somme des compteurs), #176 (signal de présence du cadre, non forgeable), #179 (fixture hostile, appariement FIFO des réponses du port), #191 (scinder `public/runtime-worker.mjs`), #197 (E2E « Reprendre l'installation »), #210 (durabilité des applications tierces hors SQLite et ActiveStorage), #212 (image de référence non reproductible à l'octet), #217 (intermittents WebKit en CI), #218 (retirer un code perdu sans détruire la passkey), #223 (supprimer les cookies ne recommence rien, la révocation faite n'est pas retenue). Ouvertes le 18 et le 19 septembre par les tranches de #236 et #239 : **#250** (critique), #251, #252, #247 (magasin OPFS), #238 (pic mémoire), #241 (graine creuse), #243 (E2E de mise à jour intermittent), #245, #246, #248. Fermées depuis le 10 septembre, entre autres : #152, #159, #173, #175, #178, #181, #182, #185, #196, #200, #214, #215, #220, #222, #239.
+**Depuis le 19 septembre 2026, les issues ouvertes sont traitées par LOT plutôt qu'une à une** — voir
+[Stratégie de traitement des issues](Stratégie-de-traitement-des-issues) pour le pourquoi, les règles
+et l'ordre des vagues. Relevé au 19 septembre :
+
+- **Lot A** `lot:parcours-critiques` (**en cours**) — #250 (critique : un premier démarrage dont un
+  morceau échoue enferme le coffre), #251 (le premier clic après l'affichage de l'application est
+  parfois perdu), #252, #197 (E2E « Reprendre l'installation »).
+- **Lot B** `lot:parcours-restes` — #246, #242, #223 (supprimer les cookies ne recommence rien, la
+  révocation faite n'est pas retenue).
+- **Lot H** `lot:dette-structurelle` — #191 (scinder `public/runtime-worker.mjs`).
+- **Lot D** `lot:artefacts` (T3 de #236) — #247 (magasin d'artefacts OPFS, ≈ 206 Mio retéléchargés à
+  chaque démarrage), #238 (pic mémoire au-dessus de la cible de 1,2 Gio), #151 (empreinte des
+  artefacts v86 dans un Service Worker), puis les mesures #125 (effet du cache dans un navigateur),
+  #124 (sonder un hébergeur réel), #67 (mesure mémoire, banc livré).
+- **Lot C** `lot:cles-et-emplacements` — #218 (retirer un code perdu sans détruire la passkey), #245
+  (redonner une phrase ou une passkey après une révocation d'urgence).
+- **Lot E** `lot:intermittents-vm` — #243 (E2E de mise à jour intermittent), #165 (E2E migration :
+  invite initramfs après reprise, observé une fois), #179 (fixture hostile, appariement FIFO des
+  réponses du port).
+- **Lot F** `lot:webkit` — #231 (Playwright 1.63.0, WebKit 26.6, 47 épreuves rouges), #217
+  (intermittents WebKit en CI).
+- **Lot G** `lot:image-et-v86` — #232 (monter v86 à 0.5.461), #212 (image de référence non
+  reproductible à l'octet).
+- **Lot I** `lot:isolation-mesures` — #126 (effet de `Permissions-Policy`), #76 (credentialless et
+  COOP/COEP par Service Worker), #176 (signal de présence du cadre, non forgeable).
+- **Lot J** `lot:applications-tierces` (après le jalon 6) — #210 (durabilité des applications tierces
+  hors SQLite et ActiveStorage), #248 (transfert différentiel des paquets applicatifs).
+- **Hors lot** — #40 (Safari réel) ; gate humain de l'épique #195.
+
+**Fermées le 19 septembre**, avant l'ouverture des lots : #241 (résolue par la PR #249), #172
+(absorbée par #182 et l'ADR 0033). Fermées depuis le 10 septembre, entre autres : #152, #159, #173,
+#175, #178, #181, #182, #185, #196, #200, #214, #215, #220, #222, #239.
 

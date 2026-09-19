@@ -5,6 +5,7 @@
 - [Décisions d'architecture](Décisions-d'architecture)
 - [Commandes et suites de tests](Commandes-et-suites-de-tests)
 - [Installer une application Rails extérieure](Installer-une-application-Rails-extérieure)
+- [Stratégie de traitement des issues](Stratégie-de-traitement-des-issues)
 - [Glossaire](Glossaire)
 - [Contribuer](Contribuer)
 

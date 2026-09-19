@@ -123,9 +123,11 @@ octet du volume n'est écrit avant que la décision ne soit prise.
 
 ## Ce qui reste ouvert
 
-**#250** (critique) : un premier démarrage dont un morceau échoue enferme le coffre, sans geste de
-reprise. **#251** : le premier clic dans la coquille après l'affichage de l'application est parfois
-perdu. **#247** : le disque système (environ 206 Mio) est retéléchargé à chaque démarrage — mise à
+Depuis le 19 septembre 2026, les issues de suite sont traitées par lot — voir
+[Stratégie de traitement des issues](Stratégie-de-traitement-des-issues). **Lot A** (en cours) :
+**#250** (critique, un premier démarrage dont un morceau échoue enferme le coffre, sans geste de
+reprise), **#251** (le premier clic dans la coquille après l'affichage de l'application est parfois
+perdu), #252, #197. **Lot D** (T3 de #236, après un défi d'architecture avec veille de l'état de
+l'art) : **#247** (le disque système, environ 206 Mio, est retéléchargé à chaque démarrage — mise à
 jour, reprise ou « Plus tard » compris ; un magasin d'artefacts OPFS adressé par empreinte est à
-instruire par un nouveau défi d'architecture, avec veille de l'état de l'art, avant toute tranche 3.
-Le paquet n'est pas signé avant le jalon 6 (`SECURITY.md`).
+instruire), #238 (pic mémoire), #151. Le paquet n'est pas signé avant le jalon 6 (`SECURITY.md`).
