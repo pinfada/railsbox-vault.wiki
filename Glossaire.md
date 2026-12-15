@@ -77,3 +77,31 @@ Les termes tels que le dépôt les emploie. Quand un terme porte une décision, 
 **Gate** — Une condition d'ouverture d'un usage (données sensibles, reprise, résilience, publication). Un gate reste **fermé** tant que sa preuve n'existe pas ; le dire est une règle du dépôt.
 
 **Tranche** — Une issue = une PR, la plus petite tranche verticale qui prouve un résultat, avec sa preuve rouge puis verte.
+
+## Termes apparus depuis septembre 2026
+
+**Parcours de bout en bout** — Le scénario qui sert de boussole depuis décembre : ouvrir un lien, créer le coffre, voir Rails répondre, écrire, fermer l'onglet, rouvrir et retrouver ses données. Suivi étape par étape et chronométré dans #347.
+
+**Barre de coffre** — La barre fixe au-dessus de l'application : état du coffre, « Sauvegarder », « Verrouiller » et le menu « Coffre ». ADR 0043.
+
+**Magasin d'artefacts** — Le rangement local, dans l'origine de confiance, des morceaux de l'application (disque système, paquet), chacun sous son empreinte et par tranches de 8 Mio. Il évite de retélécharger à chaque démarrage et cède toujours la place au volume. ADR 0044.
+
+**Descripteur (servi, scellé)** — Le fichier `application.json` qui nomme les artefacts d'une application et leurs empreintes. Le **descripteur scellé** est la dernière version vérifiée, rangée sous un sceau HMAC dérivé de la clé du coffre, qui permet de démarrer hors connexion. ADR 0046.
+
+**Réserve** — La copie de l'arbre publié de la coquille que son Service Worker sert hors connexion. ADR 0048.
+
+**Téléchargement anticipé** — Le préchargement des artefacts pendant que la personne remplit les premiers écrans, dans un Worker qui ne détient aucune clé. ADR 0053.
+
+**Instantané distribué (pré-démarré)** — Un état de machine déjà démarrée, public, livré avec l'application pour éviter le boot à froid de la première ouverture. À ne pas confondre avec l'**instantané privé**, capturé chiffré depuis le coffre de la personne. ADR 0058, ADR 0024.
+
+**Capture au repos** — La prise d'un instantané privé pendant que l'application est inactive, pour qu'une fermeture directe de l'onglet rouvre en quelques secondes au lieu d'un boot à froid (PR #427).
+
+**Distribution signée** — Une distribution dont le descripteur est attesté par Sigstore depuis le workflow de l'éditeur, sans clé à garder. La coquille épingle l'**éditeur** (dépôt, workflow, étiquette) et refuse une version inférieure au **plancher** signé. ADR 0059.
+
+**« Ouvrir dans un coffre »** — Le lien `#ouvrir=github.com/<owner>/<repo>` qui désigne une distribution signée, et le workflow du même nom chez l'éditeur. ADR 0059.
+
+**Le coffre est l'hébergeur** — Le principe selon lequel le coffre fournit à l'application ce qu'un hébergeur Rails fournirait (base, cache, jobs, courrier, stockage), sur des adaptateurs locaux. ADR 0057.
+
+**Volume v5 / secteurs blancs** — Le format de volume optionnel où un secteur jamais écrit est déclaré blanc par une carte authentifiée au lieu d'être scellé un à un, ce qui accélère la création du disque. Le format par défaut reste v4. ADR 0064.
+
+**Scène** — La direction visuelle de la coquille depuis le 27 novembre : sombre, pétrole et laiton. ADR 0051.

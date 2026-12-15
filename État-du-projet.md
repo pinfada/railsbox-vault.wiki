@@ -1,46 +1,128 @@
 # État du projet
 
-_Mis à jour le 19 septembre 2026 (jalons 0 à 5 clos ; revue externe du format reçue, corrigée et reconnue tierce — #20 clos le 12 septembre ; format v4, ADR 0033–0036 ; épique « parcours utilisateur » #195 : P1, P2a, P2 et P3 sur `main`, ADR 0037–0040, reste le gate humain ; #214 corrigé le 16 septembre (PR #219), #215, #220 et #222 le 17 (PR #225) ; **#239 clos le 19 septembre (PR #244, ADR 0040 amendé) : l'accueil d'un coffre installé est l'écran « travailler »** ; **installer une application Rails extérieure (#236) livré en deux tranches — T1 (PR #237, 18 septembre, ADR 0041) et T2 (PR #249, 19 septembre, ADR 0042)** ; audits, couverture et inventaire du verrou npm derrière le contrôle requis de `main` (PR #224) ; gates de sécurité toujours fermés). La source de vérité est l'[issue d'index #31](https://github.com/pinfada/railsbox-vault/issues/31) et [`docs/roadmap.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/roadmap.md)._
+_Mis à jour le 15 décembre 2026, sur `main` `d02db97a`. La page précédente datait du 19 septembre. Les sources de vérité restent le [README](https://github.com/pinfada/railsbox-vault/blob/main/README.md), [`docs/roadmap.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/roadmap.md), l'[issue d'index #31](https://github.com/pinfada/railsbox-vault/issues/31) et, pour le parcours de bout en bout, l'[issue de suivi #347](https://github.com/pinfada/railsbox-vault/issues/347). Cette page les résume et ne les remplace pas._
 
 ## Utilisable ?
 
-**Pas encore.** L'avancement se mesure en tranches de preuve livrées sur la feuille de route, pas en complétude produit. Depuis le 16 septembre, un parcours guidé existe de bout en bout sur `main`, mais il n'a été suivi par aucune personne non technique : c'est le gate humain de l'épique #195, et une décision du mainteneur. Aucune donnée réelle ne doit y entrer.
+**Pas encore, et jamais sur des données réelles.** Le gate « données sensibles » est fermé. Ce qui a changé depuis septembre : le projet ne se mesure plus seulement en tranches de preuve, mais sur **un parcours de bout en bout**, chronométré, qu'une personne non technique doit pouvoir suivre sans commande.
 
-| Gate | État | Ce que cela veut dire |
+Au 15 décembre, aucune distribution officielle signée n'est encore publiée. L'étiquette `v1.1.0` est posée et le workflow `Publication` est lancé dessus ; la signature attend l'approbation du mainteneur dans l'environnement protégé `distribution-signee`. Une étiquette `v0.1.0` existe aussi : elle ne correspond pas à la version de l'application de référence (`1.1.0`) et ne sert à aucune publication.
+
+## Le parcours de bout en bout
+
+Le scénario suivi par #347 : ouvrir un lien « Ouvrir dans un coffre », créer le coffre avec une phrase, voir l'application Rails répondre, y écrire, fermer l'onglet, rouvrir le lendemain et retrouver ses données. L'objectif est une première réponse de Rails en **moins de 60 secondes**.
+
+| Étape | État | Ce qui manque |
 | --- | --- | --- |
-| Persistance locale | **prouvé** | Une application Rails boote dans le navigateur, écrit sur OPFS, et retrouve ses données après fermeture complète et boot à froid hors ligne (Chromium). |
-| Portabilité | **partiel** | Export vérifiable, restauration sur une autre origine, migration de format avec reprise et refus de downgrade : prouvé pour un volume v2. Pour un volume v3 chiffré, l'archive emporte désormais une **enveloppe de récupération seule** (#149, ADR 0027, 6 septembre) : le code de récupération n'y voyage jamais, mais restaurée avec le code correspondant, l'archive rouvre. La feuille de récupération porte aussi l'ancre de version d'enveloppe, à re-noter à chaque révocation (ADR 0027, décision 3) — sans elle, rien n'est exigé et rien n'est promis. |
-| Données sensibles | **fermé** | La revue externe du format (#20) a eu lieu le 10 septembre : agent d'IA distinct des auteurs, en revue adverse assistée, anonyme à la demande du mainteneur, sur `main` aa6be82. Elle a trouvé #181 (CRITICAL : une archive acceptait un mélange de secteurs) et #182 (HIGH : le budget AES-GCM n'était pas global à la clé), corrigés les 10 et 11 septembre (ADR 0033–0036, PR #184, #186, #187). Le mainteneur l'a reconnue tierce le 12 septembre (#20 clos) ; elle ne vaut ni audit humain ni cabinet. Le gate reste fermé : le verdict reçu demandait de ne pas l'ouvrir, et les réserves `SEC-*` subsistent (clé du chemin de boot venue du harnais, WebKit sans OPFS, retour arrière complet § 9.1). |
-| Reprise | **ouvert** (4 septembre) | Un volume fermé proprement rouvre par un instantané chiffré lié à sa génération validée (#65, ADR 0024) : sur l'environnement de référence (exécutant GitHub 4 vCPU / 16 Go, dix essais), reprise p95 0,84 s, invariant identique 10/10. Le boot à froid reste hors budget : 125,9 s p95 sur cette machine (ADR 0005 amendé). Depuis le 8 septembre, **verrouiller ne retire plus l'instantané** (révision datée de l'ADR 0024 décision 8 par l'ADR 0031) : réouvrir un coffre verrouillé coûte de nouveau l'ordre de la seconde (1 038 ms mesurés localement) plutôt qu'un boot à froid (114 s local, 125,9 s p95 en environnement de référence). |
-| Résilience | **prouvé** | Toute coupure injectée ouvre une génération validée (ancienne, intermédiaire ou nouvelle), jamais un mélange : 100 % sur trois graines, OPFS réel, oracle conscient des générations (#15, #16, ADR 0014) ; boot à froid Rails après coupure ; récupération en flux, plafond 16 Mio calibré, pire récupération 27,7 s. Depuis le 17 septembre (#222, PR #225), la recette « coupure pendant une mutation Rails » ne présume plus une queue non validée que son déclencheur ne garantit pas : elle lit le journal après la coupure et avant la récupération, sans rien écrire, et compare exactement génération, enregistrements rejoués et octets écartés à ce constat (Chrome 152, boot à froid en 3,9 min : sept enregistrements rejoués, 28 822 octets écartés, exactement ceux constatés). Non mesuré : perte de cache volatil. |
-| Publication | **partiel** | Chaîne des deux origines livrée (#45, ADR 0017) et durcie : en-têtes (ADR 0022), politique de cache par nature d'artefact (ADR 0023), actions épinglées par SHA (#105), outil borné (#106, #128), artefacts v86 adressés par empreinte et servis `immutable` un an (#123). Depuis le 7 septembre, `Cross-Origin-Opener-Policy` est en outre servi et attesté par une épreuve sur la coquille elle-même (ADR 0030, décision 4), et un Service Worker qui l'injecterait est explicitement refusé dans la frontière. Depuis #192, le seul Service Worker du produit vit sur l'origine **applicative** (ADR 0038) : il relaie sans rien mettre en cache, et reste interdit sur l'origine de confiance. Les onze campagnes de mutation sont branchées au check et à la CI (#196, PR #205). Depuis la PR #224 (17 septembre, suivi de l'audit de projet du 16), le contrôle requis « Qualité et tests » est un job final qui exige le **succès** des vérifications du produit, d'une couverture unitaire sur Node 22 et 24 (planchers 90 % lignes, 85 % branches, 85 % fonctions sur les modules `src/` chargés par les tests Node) et des audits npm et Bundler (`security.yml`, bloquant dès la sévérité élevée), et refuse un résultat sauté, annulé ou absent ; Dependabot suit npm, Bundler et les actions ; un inventaire CycloneDX du verrou npm, confronté au verrou, est versé à chaque run. Le contrôle est **constaté sur les deux chemins** le 17 septembre : positif sur la PR #224 elle-même, négatif sur une PR jetable (#229, fermée sans fusion) qui n'a fait tomber que la couverture — « Vérifications du produit » et audits verts, couverture rouge, « Qualité et tests » rouge et jamais sauté (PR #230). Ce n'est ni une signature, ni une provenance attestée, ni le SBOM de la distribution ([suivi de l'audit](https://github.com/pinfada/railsbox-vault/blob/main/docs/revue-externe/suivi-audit-projet-2026-09-16.md)). Reste : aucun déploiement réel (#124), aucun effet de cache mesuré dans un moteur (#125), effet de `Permissions-Policy` (#126), magasin d'un Service Worker (#151), aucune signature. |
-| Navigateurs | partiel | Le runtime bat sur Chromium, Firefox et WebKit ; la sonde OPFS complète est mesurée sous Chromium et Firefox (le WebKit de Playwright n'expose pas `navigator.storage`) ; la frontière de déverrouillage et de la coquille de produit est éprouvée sur les trois moteurs ; Safari réel jamais mesuré (#40). Sous Firefox, `navigator.storage.persist()` bloque encore les bancs budget et conduite dans la CI (#168, ouvert). |
-| Interface | **parcours livré — gate humain en attente** | La coquille de produit (ADR 0028–0032) porte désormais tout le parcours (épique #195) : **P1** (#192, ADR 0038) sert la page Rails réelle dans le cadre par un Service Worker de l'origine applicative relayé jusqu'au Worker de confiance par un troisième canal — page et trois actifs en 541 ms sous Chromium ; **P2a** (#207, ADR 0039) branche sauvegarder, restaurer et révoquer, un coffre = une identité ; **P2** (#193, ADR 0040) ordonne neuf étapes, un écran à la fois, que ni l'URL ni un rechargement ne contournent ; **P3** (#194, PR #216) les met en forme dans la direction « utilitaire » choisie par le mainteneur, 38 épreuves d'apparence sur trois moteurs (axe jusqu'à WCAG 2.2 AA, captures 320 à 1440, clair et sombre, contraste forcé). Une installation interrompue se reprend par un geste (#173, ADR 0037). **#214** (CRITICAL, 16 septembre) : un second code de récupération n'ouvrait rien ; l'ouverture par code essaie désormais chaque emplacement de type 4 (PR #219, fusionnée le 16 septembre). Le 17 septembre (PR #225, tranche du mainteneur) : un second clic sur « Démarrer » pendant le boot ne déclare plus le Worker mort (#215 — bouton fermé pendant le geste, appel concurrent refusé à son arrivée, jamais mis en file) ; la création d'un coffre exige une phrase d'au moins douze caractères (les anciennes phrases restent utilisables) ; et l'état persisté du parcours n'est plus tenu pour une preuve — la confirmation du code se refait après tout rechargement (amendement du 17 septembre de l'ADR 0040, VULN-04). **Le 19 septembre (#239, PR #244) :** l'accueil d'un coffre déjà installé devient l'écran « travailler » (et non plus la seule visite guidée) ; la preuve qu'une feuille de récupération a ouvert vit désormais dans le coffre lui-même (secteur 1 du volume `coquille`, écrit par le Worker de confiance, jamais affirmée par la page) ; l'étape 9 (révocation d'urgence) devient facultative. **Toujours le 19 septembre, #236 (installer une application Rails extérieure) livré en deux tranches** : T1 (PR #237, 18 septembre, ADR 0041) sépare le paquet applicatif immuable (partition 2 d'un `hda` composé avec le rootfs) des données (`hdb`) ; T2 (PR #249, 19 septembre, ADR 0042) décide du déphasage de versions avant tout boot (schéma, précédence SemVer), refuse par un code typé un retour arrière ou une application étrangère, et reprend une mise à jour interrompue sans perte de données — bloc « Mettre à jour l'application » à l'accueil, rétention 1 du paquet précédent. |
+| 1. « Ouvrir dans un coffre » et vérification de la signature | vert sur une distribution d'essai | la première distribution officielle signée du dépôt principal |
+| 2. Phrase et création du coffre | vert | — |
+| 3. Téléchargement, installation, Rails utilisable | **partiel** | vert en réseau rapide, rouge en connexion domestique (voir les temps) |
+| 4. Action Rails persistante, rappel du code de récupération | vert | — |
+| 5. Fermeture directe de l'onglet, capture au repos | vert sous Chromium | Firefox et WebKit |
+| 6. Réouverture avec données intactes | vert | un coffre qui porte des paramètres privés repart à froid |
+| 7. Aucune requête hors de l'origine déclarée | vert | — |
+
+### Temps mesurés
+
+Relevé publié par le gestionnaire du projet sur [#347, le 15 décembre](https://github.com/pinfada/railsbox-vault/issues/347#issuecomment-7721506145), sur `main` `4a1aae3d`, contre la distribution d'essai (308,7 Mio à télécharger). Chaque chiffre est **la passe la plus lente**. Ces mesures viennent d'un bac à sable de développement et n'ont pas été rejouées par un tiers.
+
+| Situation | Création → première réponse de Rails | Sous 60 s ? |
+| --- | --- | --- |
+| Réseau de centre de données, 5 passes | 48,0 s | oui |
+| Processeur ralenti ×4, 2 passes | 47,2 s | oui |
+| 50 Mbit/s, cache vide, 2 passes | 69,4 s | **non** |
+| 10 Mbit/s, cache vide, 1 passe | 284,7 s | **non** |
+
+Réouverture après fermeture directe de l'onglet : **6,8 s** au plus lent sur 5 passes, données vérifiées intactes.
+
+Points de départ, pour mesurer le chemin : 129,8 s à la création et 102,1 s à la réouverture avant les travaux du 14 décembre ; environ deux minutes de boot à froid en septembre (82 à 126 s, [`docs/limites-de-cette-version.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/limites-de-cette-version.md)).
+
+**La promesse ne tient donc pas encore sur une connexion ordinaire.** La cause est la taille du téléchargement. L'allègement de l'image (PR #428, −77,9 Mio sur le disque système et l'initrd) est sur `main` mais ne comptera qu'à la prochaine distribution publiée. À 10 Mbit/s, passer sous 60 s exigerait moins de 70 Mio au total.
+
+### Ce qui a produit ces temps (14 et 15 décembre)
+
+- **#424** — réparation des scénarios de bout en bout « Reprise MVP ».
+- **#425** — préchargement et acquisition en parallèle des distributions signées.
+- **#427** — capture d'un instantané privé au repos : c'est elle qui ramène la réouverture de 102 s à moins de 7 s.
+- **#428** — image de référence allégée.
+- **#429** — préchargement de l'instantané distribué et petits artefacts en parallèle.
+- **#426** — volume OPFS **v5** à secteurs blancs authentifiés ([ADR 0064](https://github.com/pinfada/railsbox-vault/blob/main/docs/decisions/0064-disque-opfs-rapide.md), [`docs/format-de-volume-v5.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/format-de-volume-v5.md)), fusionné le 15 décembre avec l'accord du mainteneur. Le format v5 est **optionnel** : v4 reste le format par défaut, et les coffres v4 existants ne sont pas touchés.
+
+## Gates
+
+| Gate | État au 15 décembre | Remarque |
+| --- | --- | --- |
+| Données sensibles | **fermé** | Bloqué notamment par #347 : tant que la coquille n'est pas authentifiée par une signature, un hébergeur ou une CI compromis peut publier une coquille qui reçoit la phrase. |
+| Persistance locale, résilience | prouvés | Inchangés depuis septembre (voir l'historique plus bas). |
+| Reprise | ouvert | Reprise par instantané de l'ordre de la seconde ; depuis #427, une fermeture directe d'onglet rouvre aussi par instantané. |
+| Portabilité | partiel | Sauvegarde et restauration sur une autre origine dans le parcours ; taille de la sauvegarde à réduire (#276). |
+| Publication | **en cours** | Chaîne exercée sur un hébergeur réel (#124 clos le 6 décembre) ; distribution signée sans clé par Sigstore en cours de livraison (ADR 0059) ; première publication officielle en attente d'approbation. |
+| Navigateurs | Chrome et Edge sur ordinateur | Firefox : l'application ne démarre pas. Safari : jamais mesuré sur un vrai Safari (#40). Mobiles : expérimental. |
+| Interface | parcours livré | La séance où une personne extérieure suit le parcours sans aide n'a pas eu lieu (#195, toujours ouverte). |
+
+## Ce qui a changé depuis le 19 septembre
+
+**L'interface.** L'application occupe l'écran sous une barre de coffre (ADR 0043, 3 octobre). Depuis le 27 novembre, la scène est sombre, pétrole et laiton, et le thème clair est retiré (ADR 0051). La révocation d'urgence a un modèle d'état explicite (ADR 0049), sa confirmation liste ce qui sera conservé et retiré (ADR 0062), et l'on peut retirer les codes de récupération que l'on n'a plus sans détruire la passkey (ADR 0061, #218 et #245 clos le 4 décembre). Le code de récupération est rappelé après la première action dans l'application plutôt qu'exigé avant (#421).
+
+**Le téléchargement et le hors connexion.** Un magasin d'artefacts range chaque morceau sous son empreinte dans le stockage local, par tranches de 8 Mio (ADR 0044) : le disque système n'est plus retéléchargé à chaque démarrage. Le dernier descripteur vérifié est scellé sous une clé du coffre (ADR 0046) et un Service Worker de la coquille sert une réserve hors connexion (ADR 0048) : une fois l'application installée, elle redémarre sans réseau. Les étapes 1 à 3 du parcours lancent le téléchargement en avance (ADR 0053).
+
+**Les applications Rails extérieures.** Une application Rails non modifiée démarre dans un coffre : `secret_key_base` fourni par le coffre, assets compilés, base préparée avec ses graines (ADR 0055). PostgreSQL est pris en charge dans le guest avec une configuration durable (ADR 0056). Le coffre se comporte en hébergeur : une seule base, cache en mémoire, jobs en `:async`, courrier en fichier (ADR 0057). Voir [Installer une application Rails extérieure](Installer-une-application-Rails-extérieure).
+
+**La sécurité de la distribution.** Le cadre de l'application ne peut rien envoyer hors de son origine (ADR 0052). La distribution est signée sans clé, par Sigstore, avec une identité d'éditeur épinglée et un plancher de version signé (ADR 0059, tranches 1 à 3 livrées les 4 et 7 décembre, tranche 4 en qualification). Les origines du cadre et de la CSP viennent de la publication (ADR 0063).
+
+**Le premier démarrage.** Un instantané pré-démarré est distribué avec l'application pour éviter le boot à froid de la première ouverture (ADR 0058).
+
+**L'outillage.** Les workflows d'image restent épinglés sur `ubuntu-24.04` à titre provisoire (ADR 0045, #301). Un rejet transitoire du stockage n'est plus pris pour une absence (ADR 0047).
+
+L'index complet est dans [Décisions d'architecture](Décisions-d'architecture). Plusieurs de ces ADR portent encore le statut « proposé » dans le dépôt alors que leur code est fusionné : le statut écrit dans chaque ADR fait foi.
 
 ## Jalons
 
-| Jalon | Contenu | État |
-| --- | --- | --- |
-| 0 — Fondation vérifiable | harnais, compatibilité, topologie d'origine, backend v86, application de référence | **clos** (23 août) — ADR 0001–0004, 0010 |
-| 1 — Persistance locale | blocs OPFS, barrières, reprise à froid, accès concurrent, quota, instantané de reprise | **clos** (24 août, hors #67 mesure mémoire) — ADR 0005, 0006 ; #65 livré le 4 septembre (ADR 0024), gate « reprise » ouvert |
-| 2 — Portabilité | manifeste, export, restauration inter-origine, migrations | **clos** (25 août) — ADR 0007–0009, 0011, 0012 ; enveloppe de récupération dans l'archive livrée le 6 septembre (#149, ADR 0027) |
-| 3 — Résilience transactionnelle | injecteur d'arrêts et oracle (#15), génération récupérable (#16) | **clos** (27 août) — ADR 0014 |
-| 4 — Volume chiffré | propriétés cryptographiques, bloc authentifié, rejeu, revue externe | **clos** (12 septembre) — #17, #18, #19 (ADR 0015, 0016, 0019) ; #20 : spécification autonome du format et vecteurs figés (5 septembre), revue externe reçue le 10 septembre, #181 et #182 corrigés (ADR 0033–0036, format v4), revue reconnue tierce par le mainteneur le 12 septembre. Spike AES-GCM-SIV (#185, PR #202) : « non, pas maintenant ». |
-| 5 — Déverrouillage et origine de confiance | enveloppe de clé, dérivation, récupération, isolation de la coquille | **clos** (9 septembre) — #21 (ADR 0020), #22 (ADR 0021), #23 (ADR 0025–0027 : code de récupération, révocation d'urgence, archive et ancre de version), #24 (ADR 0028–0030 : coquille de produit, déverrouillage dans la coquille, cycle de vie assemblé), #25 (ADR 0031–0032 : verrouiller, fins d'onglet). #52 (ADR 0013) et #46 (ADR 0018), rattachés au jalon, étaient déjà livrés. |
-| 6 — Échanges chiffrés optionnels | enveloppe E2EE, API export/import, démonstrateur | **à venir — non commencé** (#26, #27, #28, tous `status:epic`) : le mainteneur a d'abord ouvert l'épique « parcours utilisateur » (#195). |
-| Épique #195 — parcours utilisateur | ce que l'on peut confier à une personne non technique | **P1, P2a, P2, P3 fusionnées** (13–16 septembre, ADR 0037–0040) ; #239 (accueil = « travailler », étape 9 facultative) fusionné le 19 septembre (PR #244) ; ferme par une relecture non technique (gate humain, décision du mainteneur) |
-| Épique #236 — application Rails extérieure | paquet applicatif immuable, données séparées, mise à jour sans perte malgré le déphasage des versions | **T1 et T2 fusionnées** (18 et 19 septembre, ADR 0041–0042) ; se ferme avec le lot D ; reste #250 (critique, lot A), #251 (lot A), #247 et #238 (lot D) |
+| Jalon | État |
+| --- | --- |
+| 0 — Fondation vérifiable | clos ; reste #40 (Safari réel) |
+| 1 — Persistance locale | clos ; reste #67 (mesure mémoire) |
+| 2 — Portabilité | clos |
+| 3 — Résilience transactionnelle | clos |
+| 4 — Volume chiffré | tranches livrées |
+| 5 — Déverrouillage et origine de confiance | clos |
+| 5b — Parcours et application extérieure | en cours (épiques #195 et #236 ouvertes) |
+| S — Stabilité et outillage | en cours (intermittents de CI, image, WebKit) |
+| 6 — Échanges chiffrés optionnels | non commencé (#26, #27, #28) |
+| 7 — Applications tierces | en cours d'instruction (#272, #343, #360) |
 
-## En cours
+## Ce qui n'est pas prouvé, et qui est dit comme tel
 
-- **#214 — corrigé (PR #219, fusionnée le 16 septembre).** La revue de P2 a trouvé qu'un second « créer un moyen de récupération » rendait un code qui n'ouvrait rien. Cause vérifiée : le second emplacement de type 4 était bien posé, mais l'**ouverture** prenait le premier emplacement de type 4 et dérivait le code sous le mauvais sel. Décision du 16 septembre, après un défi d'architecture : **élargir** — plusieurs codes sont admis (l'ADR 0025 le permettait, dix au plus), l'ouverture par code les essaie tous sans court-circuit (9,9 ms au pire pour sept codes, 0,5 % d'un déverrouillage par phrase), sans refus neuf, `src/vm/` intact. Écartés : remplacer le code (il périmait la clé retenue quand c'est le code qui a ouvert) et « révoquer puis créer » (il détruisait la passkey). La PR ajoute « Je n'ai plus cette feuille — afficher un nouveau code » ; sa revue de sécurité par exécution a rendu 9 constats (1 CRITICAL, 1 HIGH, 4 MEDIUM, 3 LOW), tous traités sauf le dernier (#220), corrigé le 17 septembre par la PR #225 : l'API générique refuse un emplacement ambigu avant toute dérivation (`VAULT_ENVELOPPE_EMPLACEMENT_AMBIGU`), chaque emplacement restant ouvrable par son identifiant — le CRITICAL de #219 était un court-circuit résiduel de la boucle, qui trahissait le rang du bon code, et plus aucun refus ne sort de la boucle.
-- **PR #225 (17 septembre) — tranche du mainteneur, revue puis fusionnée.** Trois commits ([triage du 17 septembre](https://github.com/pinfada/railsbox-vault/blob/main/docs/triage-issues-2026-09-17.md)) : #215, #220 et #222 corrigés (ci-dessus) ; le serveur local durci (en-tête `Host` vérifié, liens symboliques refusés même internes, `GET`/`HEAD` seuls, réponses d'erreur sans chemin) ; le cache mutable des générations corrigé (une relecture pouvait voir un tampon effacé par l'appelant) ; une **copie de migration** reprenable avec relecture authentifiée, préparée pour les coffres antérieurs au 13 septembre (avant l'ADR 0039, l'enveloppe était liée au petit volume `coquille`) — **pas activée** : [`docs/viabilite.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/viabilite.md) liste les sept étapes restantes et les preuves attendues, priorité par priorité. Deux revues (code, sécurité) : aucun constat CRITICAL ni HIGH ; leurs quatre constats MEDIUM/LOW sont soldés par la PR #230 (17 septembre) — le serveur local ouvre le fichier avant d'en vérifier le type (plus de fenêtre entre les deux, tube nommé éprouvé sous Linux), un échec de fermeture n'est plus avalé, la longueur de phrase est comptée en points de code et l'attribut natif ne peut jamais être plus strict qu'elle, et `SECURITY.md` dit que cette politique est un contrôle d'ergonomie, pas une barrière. La première CI a fait tomber seize épreuves navigateur : le nouveau refus d'hôte rejetait `localhost`, que les épreuves WebAuthn (un `rpId` n'est jamais une IP) et de portabilité (une seconde origine change d'hôte) emploient — corrigé par un alias **déclaré** au lancement (`--alias localhost`, posé par la configuration Playwright seule), le refus restant la règle.
-- **PR #224 (17 septembre) — chaîne d'approvisionnement.** Suivi des six remarques de l'audit de projet du 16 septembre : audits npm et Bundler, couverture unitaire Node 22/24 et inventaire CycloneDX derrière le contrôle requis « Qualité et tests » (job final, `if: always()`, 19 cas de refus éprouvés), Dependabot, limites de sécurité résumées au README, readiness séparée de la photographie du 23 août. « Documenté » ne veut pas dire « corrigé » : signature, provenance, SBOM complet, révocation et retour arrière restent ouverts.
-- **#239 — corrigé (PR #244, fusionnée le 19 septembre, 00 h 14 UTC).** Diagnostic du 18 septembre : la visite guidée était linéaire, sans retour (antérieur, P2 #193), et la confirmation du code n'était plus mémorisée depuis l'amendement VULN-04 du 17 septembre — la feuille de secours redevenait la clé de tous les jours. Défi d'architecture, décision **simplifier** : l'accueil d'un coffre installé devient l'écran « travailler » ; la preuve qu'une feuille a ouvert est constatée par le Worker de confiance (secteur 1 du volume `coquille`), jamais affirmée par la page ; la confirmation de l'étape 3 devient une ouverture réelle par le code. Recette QA du 18 septembre : non fusionnable (quatre majeurs) ; le troisième (l'étape 9 détruisait la phrase quotidienne en révoquant) a demandé une décision du 19 septembre — l'étape 9 explique le geste et offre « Terminer sans révoquer » en plus de « Révoquer maintenant ». Contrôles : 327 mutants tués sur onze campagnes, revue de sécurité par exécution (0 CRITICAL, 0 HIGH), contre-recette (quatre majeurs corrigés).
-- **#236 — installer une application Rails extérieure, livré en deux tranches après un défi d'architecture ÉLARGIR le 17 septembre.** **T1** (PR #237, fusionnée le 18 septembre, 19 h 46 UTC, ADR 0041) : un paquet applicatif se fabrique depuis un dossier Rails hors du dépôt (`npm run app:paquet -- --source … --id … --version …`), sans copier secret ni historique Git ; le code (rootfs + paquet, partitions d'un `hda` composé) et les données (`hdb`) sont séparés ; le descripteur servi (v2) désigne le paquet par son empreinte. Revue de sécurité par exécution : 2 CRITICAL (secrets d'une source tierce non balayés — `.git/`, `vendor/`, `log/`, clés par environnement — et une graine plus petite que le disque annoncé admise), corrigés avant fusion. **T2** (PR #249, fusionnée le 19 septembre, 19 h 00 UTC, ADR 0042) : le manifeste du volume de données porte `app.id`, `app.version` et le schéma ; la coquille décide AVANT tout boot (refus d'une application étrangère, non servie, d'un retour arrière ou d'un schéma antérieur ; geste « Mettre à jour l'application » avec sauvegarde proposée et « Plus tard », rétention 1 du paquet précédent) ; une migration interrompue reprend seule sans perte de donnée. Deux passes de contrôle (revue de sécurité puis recette QA, corrections, contre-recette, contrôle ciblé d'une coupure en pleine migration) ont conclu fusionnable.
-- **Gate humain de l'épique #195** — une personne non technique, désignée par le mainteneur, suit les neuf écrans et leurs trois échecs sans aide ([`docs/parcours/relecture-p2.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/parcours/relecture-p2.md)). C'est la seule chose qui ferme l'épique, et une décision du mainteneur.
-- **Suite : depuis le 19 septembre, par LOT** (décision du mainteneur, [Stratégie de traitement des issues](Stratégie-de-traitement-des-issues)) plutôt qu'issue par issue. Vague 1 (en cours) : **lot A** — #250 (critique), #251, #252, #197. Vague 2 : lot B (#246, #242, #223) en parallèle du lot H (#191) et du défi C-K du lot D. Vague 3 : lot D (T3 de #236 : #247, #238, #151, puis mesures) puis lot C (#218, #245). Vague 4 : lots E et F en parallèle (#243, #165, #179, #231, #217), puis G (#232, #212). Vague 5 : lot I (#126, #76, #176), puis J après le jalon 6. Avant d'ouvrir un lot : #241 et #172 sont closes le 19 septembre (résolue par #249 ; absorbée par l'ADR 0033).
+- **« Moins de 60 secondes » sur une connexion domestique** : mesuré en échec à 50 et à 10 Mbit/s sur la distribution d'essai. À remesurer sur la première distribution officielle.
+- **Les temps ci-dessus** viennent d'un seul environnement de développement. Aucun portable modeste, aucun appareil occupé, aucun téléphone n'a été mesuré.
+- **Le parcours n'a été suivi par aucune personne extérieure au projet** (#195).
+- **La coquille n'est pas encore authentifiée en production** : tant que la distribution signée n'est pas publiée et vérifiée de bout en bout, la limite de #347 reste entière.
+- **Firefox, Safari, mobiles** : voir le tableau des gates. La capture au repos de #427 n'est prouvée que sous Chromium.
+- **La mémoire** : le pic du navigateur a dépassé 1,5 Gio au démarrage, au-delà de la cible de 1,2 Gio (#238).
+- **Les applications tierces** : les écritures hors de SQLite, PostgreSQL et ActiveStorage ne sont pas couvertes (#210) ; Ruby 4.0 n'est pas pris en charge (#359) ; les assets qui exigent une chaîne npm ne sont pas couverts.
+- **Les limites de sécurité structurelles** de septembre tiennent toujours : un retour arrière complet et cohérent du stockage local n'est pas détectable sans ancre extérieure ; révoquer un moyen ne rechiffre pas une copie déjà prise ; perdre tous les moyens d'ouverture rend le volume définitivement inaccessible. Détail dans [`SECURITY.md`](https://github.com/pinfada/railsbox-vault/blob/main/SECURITY.md).
 
+## Travail ouvert
+
+Relevé du 15 décembre, par thème. La liste complète est dans les [issues ouvertes](https://github.com/pinfada/railsbox-vault/issues).
+
+- **Parcours et distribution** — #347 (signature de la coquille, critique, et suivi du parcours), #349 (instantané pré-démarré distribué), #366 (automatiser la fabrication d'une distribution), #369 (importer une application Git), #372 (secrets applicatifs générés dans le coffre), #195 (séance de relecture).
+- **Applications tierces** — #272, #343 (PostgreSQL), #360 (Rails 8 multi-bases), #359 (Ruby 4.0), #361 (alléger le paquet), #210, #248.
+- **Artefacts et mémoire** — #247, #238, #322, #67, #276 (taille de la sauvegarde).
+- **Intermittents de CI** — #243, #165, #271, #284, #307, #320, #324, #327, #330, #340.
+- **Image, v86, CI** — #232, #212, #301, #335, #336.
+- **WebKit** — #217, #306, #309.
+- **Mesures d'isolation** — #76, #126, #125, #176.
+- **Restes de parcours** — #297, #337, #313.
+- **Moyens du mainteneur** — #40 (un vrai Safari macOS).
+
+Des lots de septembre, sont entièrement clos : A (parcours critiques), B (restes de parcours, première série), H (dette structurelle) et C (clés et emplacements). Voir [Stratégie de traitement des issues](Stratégie-de-traitement-des-issues).
+
+---
+
+# Historique — état au 19 septembre 2026
+
+_Les sections ci-dessous sont le texte de septembre, conservé tel quel pour l'histoire des décisions. Elles décrivent l'état d'alors : les issues qu'elles disent « ouvertes » ou « en cours » ont pu être closes depuis._
 
 ## Coquille de produit (jalon 5, ADR 0028–0032)
 
@@ -80,58 +162,4 @@ Un volume fermé proprement laisse un voisin `<volume>.instantane` : l'état v86
 ## Chaîne de publication durcie (ADR 0017, 0022, 0023, 0030)
 
 La publication des deux origines sur un hébergeur capable d'en-têtes a été livrée par #45 (ADR 0017), puis durcie par #103 (ADR 0023 — politique de cache par nature d'artefact), #104 (ADR 0022 — `Referrer-Policy` et `Permissions-Policy` servis, HSTS confié à l'exploitant), #105 (actions GitHub épinglées par SHA), #106 et #128 (robustesse et bornes de `tools/publier.mjs`). #123 adresse les artefacts v86 par leur empreinte, servis `immutable` un an. Depuis le 7 septembre, `Cross-Origin-Opener-Policy` est servi sur la coquille seule et attesté par une épreuve (ADR 0030, décision 4), refermant une recommandation différée deux fois depuis l'ADR 0010 ; un Service Worker qui injecterait COOP est explicitement jugé inadmissible dans la frontière.
-
-## Ce qui n'est pas prouvé, et qui est dit comme tel
-
-- **Le parcours n'a été suivi par personne de non technique.** C'est le gate humain de l'épique #195. Aucun lecteur d'écran réel (NVDA, VoiceOver) n'a été joué ; les étapes 5 à 9 ne sont jouées de bout en bout que sous Chromium ; le relais du cadre n'est pas mesuré de bout en bout sous Firefox (ADR 0038).
-- **#236 (application Rails extérieure)** : un premier démarrage dont un morceau échoue enferme le coffre sans geste de reprise (#250, critique) ; le premier clic après l'affichage de l'application est parfois perdu (#251) ; le disque système (≈ 206 Mio) est retéléchargé à chaque démarrage — mise à jour, reprise ou « Plus tard » compris (#247) ; le paquet n'est pas signé avant le jalon 6 (`SECURITY.md`).
-- **#214** : le temps d'horloge d'un refus de code n'est pas prouvé indépendant du nombre de codes — seul le nombre d'appels AEAD l'est, au niveau unitaire (ADR 0025, limite 9). Depuis le 17 septembre, l'API générique refuse un emplacement ambigu au lieu de choisir le premier servable (#220, PR #225). Un code que l'on n'a plus ne se retire pas encore sans détruire la passkey (#218).
-- **Les coffres antérieurs au 13 septembre ne migrent pas encore** : la copie de migration est préparée et éprouvée sous coupure au niveau unitaire (PR #225), mais son activation attend les étapes de [`docs/viabilite.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/viabilite.md). La restauration réelle sous Chrome installé (note et pièce jointe relues sur une autre origine) est constatée le 17 septembre ; les passkeys réelles ne sont pas qualifiées, et les délais mesurés (démarrage et note 149 s, parcours 185 s, Chrome local) ne sont pas des p95.
-- **La couverture mesurée** (94 % lignes, 90 % branches, 92 % fonctions à la fusion de la PR #224) ne porte que sur les modules `src/` chargés par les tests Node : `public/`, Rails, les suites navigateur et la couverture différentielle ne sont pas mesurés. Les audits npm et Bundler disent l'absence d'avis connu au relevé, pas l'absence de vulnérabilité.
-- Les compteurs AES-GCM du format v4 reculent avec la racine (§ 9.1 de la spécification) ; ouvrir un volume v3 pour le migrer scelle encore 3 + N fois sous sa propre clé, compté.
-- Le retour arrière **complet** du support — volume, journal et témoin ensemble — reste nommé non détecté : il exige une ancre hors du support (ADR 0019). L'ancre tenue par l'utilisateur est **livrée** depuis le 6 septembre (#149, ADR 0027, décision 3) : une version d'enveloppe notée sur la feuille de récupération, à re-noter à chaque révocation ; sans elle, rien n'est exigé et rien n'est promis. Une ancre externe unique couvrant les deux compteurs (volume et enveloppe) reste renvoyée au jalon 6.
-- Le **rejeu d'un témoin** authentique (#142) est une limite écrite du même ordre que le retour arrière complet : le sceau refuse une séquence inventée, pas une copie conservée.
-- La reprise est mesurée sur l'environnement de référence ; le boot à froid y coûte deux minutes et le produit le dit.
-- L'injecteur d'arrêts coupe le chemin d'E/S et le Worker, pas le processus : aucune perte de cache volatil n'est simulée. De la même façon, ce qu'un `freeze` spontané, l'éviction sous pression mémoire, la mise en veille du système ou la mort du processus de rendu font au coffre ouvert n'est pas simulable sous Playwright — mesuré, avec témoin positif (ADR 0032) : la commande CDP de gel est acceptée sans erreur et ne gèle rien.
-- L'archive d'export prouve l'intégrité, pas l'authenticité ; depuis le 6 septembre elle peut emporter une enveloppe de récupération seule (#149), jamais le code lui-même.
-- Le coût de la dérivation Argon2id est mesuré à 364 ms (p50) sur Chromium, 324 ms sur WebKit et 2 136 ms sur Firefox ; la réponse — annoncer l'attente plutôt que la subir — est livrée par #162 (ADR 0029), pas un abaissement du coût (ADR 0021). Le déverrouillage par code de récupération, lui, coûte l'ordre de grandeur du PRF WebAuthn (moins de 2 ms mesurés, ADR 0025).
-- Aucun effet de cache n'a été observé dans un moteur (#125), aucun hébergeur réel n'a servi la publication (#124).
-- Sous Firefox, `navigator.storage.persist()` bloque encore les bancs de budget et de conduite dans la CI, qui ne les joue que sous Chromium (#168, ouvert).
-- La CI connaît un flottement mesuré et non fermé : sous Firefox, un `page.goto` vers `/index.html` expire environ une fois par passage complet de `npm run check`, dans des suites par ailleurs vertes (#178) ; cinq hypothèses ont été éliminées (contention, chargement du cadre inter-origine, ralentissement serveur, Worker de module, trace Playwright) sans trouver la cause.
-- Le bfcache n'est mesuré qu'en Chromium fenêtré sous CI (xvfb) ; ce qu'un vrai Firefox ou un vrai Safari en font reste hors de ce dossier (ADR 0032, `docs/compatibility.md`).
-
-## Travail découvert ouvert
-
-**Depuis le 19 septembre 2026, les issues ouvertes sont traitées par LOT plutôt qu'une à une** — voir
-[Stratégie de traitement des issues](Stratégie-de-traitement-des-issues) pour le pourquoi, les règles
-et l'ordre des vagues. Relevé au 19 septembre :
-
-- **Lot A** `lot:parcours-critiques` (**en cours**) — #250 (critique : un premier démarrage dont un
-  morceau échoue enferme le coffre), #251 (le premier clic après l'affichage de l'application est
-  parfois perdu), #252, #197 (E2E « Reprendre l'installation »).
-- **Lot B** `lot:parcours-restes` — #246, #242, #223 (supprimer les cookies ne recommence rien, la
-  révocation faite n'est pas retenue).
-- **Lot H** `lot:dette-structurelle` — #191 (scinder `public/runtime-worker.mjs`).
-- **Lot D** `lot:artefacts` (T3 de #236) — #247 (magasin d'artefacts OPFS, ≈ 206 Mio retéléchargés à
-  chaque démarrage), #238 (pic mémoire au-dessus de la cible de 1,2 Gio), #151 (empreinte des
-  artefacts v86 dans un Service Worker), puis les mesures #125 (effet du cache dans un navigateur),
-  #124 (sonder un hébergeur réel), #67 (mesure mémoire, banc livré).
-- **Lot C** `lot:cles-et-emplacements` — #218 (retirer un code perdu sans détruire la passkey), #245
-  (redonner une phrase ou une passkey après une révocation d'urgence).
-- **Lot E** `lot:intermittents-vm` — #243 (E2E de mise à jour intermittent), #165 (E2E migration :
-  invite initramfs après reprise, observé une fois), #179 (fixture hostile, appariement FIFO des
-  réponses du port).
-- **Lot F** `lot:webkit` — #231 (Playwright 1.63.0, WebKit 26.6, 47 épreuves rouges), #217
-  (intermittents WebKit en CI).
-- **Lot G** `lot:image-et-v86` — #232 (monter v86 à 0.5.461), #212 (image de référence non
-  reproductible à l'octet).
-- **Lot I** `lot:isolation-mesures` — #126 (effet de `Permissions-Policy`), #76 (credentialless et
-  COOP/COEP par Service Worker), #176 (signal de présence du cadre, non forgeable).
-- **Lot J** `lot:applications-tierces` (après le jalon 6) — #210 (durabilité des applications tierces
-  hors SQLite et ActiveStorage), #248 (transfert différentiel des paquets applicatifs).
-- **Hors lot** — #40 (Safari réel) ; gate humain de l'épique #195.
-
-**Fermées le 19 septembre**, avant l'ouverture des lots : #241 (résolue par la PR #249), #172
-(absorbée par #182 et l'ADR 0033). Fermées depuis le 10 septembre, entre autres : #152, #159, #173,
-#175, #178, #181, #182, #185, #196, #200, #214, #215, #220, #222, #239.
 

@@ -1,5 +1,7 @@
 # Installer et mettre à jour une application Rails extérieure
 
+_Mis à jour le 15 décembre 2026._
+
 Depuis #236 (T1 : PR #237, 18 septembre 2026, ADR 0041 ; T2 : PR #249, 19 septembre 2026, ADR 0042),
 une application Rails s'installe dans un coffre depuis un dossier **extérieur au dépôt**, sous la
 forme d'un **paquet** : une image immuable du code (montée en lecture-écriture éphémère sur `/app`)
@@ -24,11 +26,32 @@ fabrication **refuse** tout fichier qui ressemble à un secret Rails — clé ma
 chiffrés, clés et identifiants par environnement, fichiers `.env*`, certificats, clés SSH privées —
 avant le premier `docker build`.
 
-L'application doit respecter Ruby 3.3.12 avec un `Gemfile.lock` résolu pour la plateforme `ruby`,
-SQLite sous `/app/var/db`, ActiveStorage sous `/app/var/storage`, toute écriture durable sous
-`/app/var` (ce qui est écrit ailleurs, y compris `tmp/`, vit en RAM pour la session et disparaît au
-boot à froid, sans erreur : exigence de compatibilité du paquet, `SECURITY.md`), et au moins une
-migration (le schéma du paquet est ce qui décidera d'une mise à jour).
+L'identité du paquet vient des options `--id` et `--version`, sinon d'un fichier `vault-app.json` à la racine de l'application.
+
+### Ce que l'application doit respecter (état au 15 décembre 2026)
+
+Depuis novembre, l'exigence du mainteneur est que **le coffre s'adapte à l'application, pas l'inverse** (#272). Une application Rails non modifiée démarre dans un coffre (ADR 0055) ; ce qui reste exigé :
+
+- **Ruby 3.3.12.** Si le `Gemfile` porte une directive `ruby`, elle doit accepter cette version (`ruby "~> 3.3"` passe, `ruby "3.3.10"` est refusé). Un `Gemfile.lock` limité à `x86_64-linux` est complété à la construction. Ruby 4.0 n'est pas pris en charge (#359).
+- **SQLite ou PostgreSQL**, selon l'adaptateur de la section `production` de `config/database.yml`. Pour PostgreSQL, la fabrication prépare un cluster PostgreSQL 15 dans la graine et le guest fournit `DATABASE_URL` : l'application n'a rien à changer (ADR 0056). MySQL et un mélange de moteurs sont refusés en clair.
+- **Une seule base : le coffre est l'hébergeur** (ADR 0057). Les bases `cache`, `queue` et `cable` de Rails 8 sont retirées ; le cache passe en mémoire, les jobs en `:async`, le courrier en fichier, un stockage distant en `Disk`. Une base secondaire qui porte de vraies données est refusée.
+- **Toute écriture durable sous `/app/var`.** Ce qui est écrit ailleurs vit en RAM pour la session et disparaît au boot à froid, sans erreur.
+- **Aucun secret**, ni dans les noms de fichiers (clé maîtresse, `.env*`, certificats, clés SSH), ni dans le contenu (jetons reconnaissables, mots de passe en clair sous `config/` et dans les graines). Un `credentials.yml.enc` sans sa clé est exclu du paquet. Le `secret_key_base` est fourni par le coffre.
+- **Aucun lien symbolique**, **au moins une migration**, et **une taille de données fixe** (512 Mio par défaut).
+
+Un refus rapporte tout ce qui bloque d'un coup, avec pour chaque point ce qui bloque, pourquoi, et quoi changer. Le détail est dans [`docs/development.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/development.md#fabriquer-un-paquet-applicatif).
+
+Non couvert à ce jour : les assets qui exigent une chaîne npm (esbuild, Bun), et les écritures durables hors de SQLite, PostgreSQL et ActiveStorage (#210).
+
+## Distribuer une application, signée, depuis son dépôt
+
+Depuis décembre, un éditeur peut publier son application sans passer par ce dépôt (ADR 0059) :
+
+1. Dans le dépôt **public** de l'application, un workflow `.github/workflows/ouvrir-dans-un-coffre.yml` appelle le workflow réutilisable `distribuer-application.yml` de RailsBox Vault, épinglé par SHA.
+2. Pousser une étiquette `vX.Y.Z` fabrique le paquet et son instantané, **signe le descripteur par Sigstore** sans aucune clé à garder, vérifie la signature, puis déploie sur GitHub Pages.
+3. Le résumé du workflow affiche le lien à partager : `#ouvrir=github.com/<owner>/<repo>`, à ouvrir sur une coquille. La casse de `owner/repo` doit être exacte.
+
+La coquille vérifie le dépôt, le workflow et l'étiquette avant d'accepter la distribution. L'épinglage de l'éditeur à la création du coffre et son affichage sont en qualification (tranche 4 de l'ADR 0059). Marche à suivre complète : [`docs/development.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/development.md#construire-et-publier-une-distribution-en-ci) et la [politique de publication](https://github.com/pinfada/railsbox-vault/blob/main/docs/release-policy.md).
 
 ## Un paquet COURANT, et au plus un PRÉCÉDENT
 
@@ -123,11 +146,12 @@ octet du volume n'est écrit avant que la décision ne soit prise.
 
 ## Ce qui reste ouvert
 
-Depuis le 19 septembre 2026, les issues de suite sont traitées par lot — voir
-[Stratégie de traitement des issues](Stratégie-de-traitement-des-issues). **Lot A** (en cours) :
-**#250** (critique, un premier démarrage dont un morceau échoue enferme le coffre, sans geste de
-reprise), **#251** (le premier clic dans la coquille après l'affichage de l'application est parfois
-perdu), #252, #197. **Lot D** (T3 de #236, après un défi d'architecture avec veille de l'état de
-l'art) : **#247** (le disque système, environ 206 Mio, est retéléchargé à chaque démarrage — mise à
-jour, reprise ou « Plus tard » compris ; un magasin d'artefacts OPFS adressé par empreinte est à
-instruire), #238 (pic mémoire), #151. Le paquet n'est pas signé avant le jalon 6 (`SECURITY.md`).
+Relevé du 15 décembre 2026 :
+
+- **#347** — tant que la première distribution signée n'est pas publiée et vérifiée de bout en bout, une application servie reste crue sur la parole de son hébergeur.
+- **#366** et **#369** — automatiser la fabrication d'une distribution et importer une application directement depuis Git.
+- **#372** — générer et conserver dans le coffre les secrets dont l'application a besoin (ADR 0060, proposé).
+- **#359** — Ruby 4.0. **#360** — Rails 8 multi-bases. **#343** — suite de PostgreSQL. **#210** — durabilité hors SQLite et ActiveStorage.
+- **#361** — alléger le paquet de ce que le guest n'exécute jamais. **#238** — pic de mémoire au démarrage. **#248** — transfert différentiel des mises à jour.
+
+Les points ouverts en septembre sont réglés : #250, #251, #252 et #197 sont closes, et le disque système n'est plus retéléchargé à chaque démarrage depuis le magasin d'artefacts (ADR 0044).

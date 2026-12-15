@@ -2,6 +2,43 @@
 
 _Détails, préconditions et niveaux de preuve dans [`docs/testing.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/testing.md) et [`docs/development.md`](https://github.com/pinfada/railsbox-vault/blob/main/docs/development.md). Node ≥ 22.13._
 
+> **Mise à jour du 15 décembre 2026.** Les tables ci-dessous datent de septembre : les commandes existent toujours, mais leurs durées et leurs compteurs (nombre de tests, mutants tués) n'ont pas été relevés à nouveau. La liste qui fait foi est celle des `scripts` de [`package.json`](https://github.com/pinfada/railsbox-vault/blob/main/package.json). Ce qui a été ajouté depuis est listé ici.
+
+## Ajouts depuis septembre
+
+| Commande | Ce qu'elle fait |
+| --- | --- |
+| `npm run check` | désormais la somme de trois étapes : `check:statique`, `check:navigateur`, `check:parcours` |
+| `npm run check:statique` | lint, format et tests unitaires |
+| `npm run check:navigateur` | les tests Playwright de `tests/browser/` |
+| `npm run check:parcours` | apparence, compatibilité, fins d'onglet, puis la chaîne de publication (`publier:check`) |
+| `npm run check:mutations` | rejoue toutes les campagnes de mutation (`tools/rejouer-les-campagnes.mjs`) ; la CI les répartit en lots |
+| `npm run test:apparence` | les épreuves d'apparence du parcours (accessibilité, captures, thèmes) |
+| `npm run test:browser:moteurs` | la suite navigateur moteur par moteur (`tools/run-moteurs.mjs`) |
+| `npm run test:cycle` | les projets Playwright `cycle-de-vie-*` seuls, sur trois moteurs |
+| `npm run test:reserve` | les projets Playwright `reserve-*` seuls (réserve hors connexion, ADR 0048), sur trois moteurs |
+| `npm run test:service-applicatif` | les projets Playwright `service-applicatif-*` seuls, sur trois moteurs |
+| `npm run test:course-onglets` | les courses entre onglets (#311), avec un serveur de test instrumenté lancé par cette seule configuration |
+
+Campagnes de mutation ajoutées depuis septembre, une par garde nouvelle : déphasage de versions, distribution signée, enveloppe v2, environnement d'hébergeur, hiérarchie de clés, hors-ligne, instantané distribué, magasin d'artefacts, outillage de CI, paquet applicatif, paramètres applicatifs, persistance, PostgreSQL, réserve, et le modèle d'état de la révocation (`tools/muter-gardes-*.mjs`, `tools/mutants-de-la-revocation.mjs`).
+
+### Workflows GitHub Actions
+
+| Workflow | Rôle | Déclenchement |
+| --- | --- | --- |
+| `Vérifications` (`ci.yml`) | le contrôle requis de `main` : produit, couverture, mutations | chaque PR et chaque poussée sur `main` |
+| `Intégration VM` (`vm.yml`) | barrière de durabilité, boot du runtime, matrice de résilience | PR qui touche la VM, chaque nuit, manuel |
+| `Reprise MVP` (`reprise.yml`) | les scénarios de bout en bout sur la vraie application Rails | chaque nuit, PR prête à relire ou étiquetée qui touche la VM ou la coquille, manuel |
+| `Image de référence` (`image-reference.yml`) | construction et boot de l'image Linux/Rails | PR ou poussée sur `main` qui touche l'image ou l'application, manuel |
+| `Chaîne d'approvisionnement` (`security.yml`) | audits npm et Bundler | planifié, manuel |
+| `Mesure de la reprise` (`mesure-reprise.yml`) | le protocole de mesure de l'ADR 0005 | manuel |
+| `Distribuer une application` (`distribuer-application.yml`) | workflow **réutilisable** : fabrique la distribution d'une application Rails depuis un autre dépôt | appelé par un autre workflow, manuel |
+| `Essai de distribution` (`essai-distribution.yml`) | fabrique la démonstration à chaque poussée sur `essai-distribution/**` | poussée sur ces branches, étiquette `v*.*.*`, manuel |
+| `Ouvrir dans un coffre` (`ouvrir-dans-un-coffre.yml`) | chez un éditeur : fabrique, **signe par Sigstore** et déploie sur GitHub Pages | étiquette `vX.Y.Z` |
+| `Publication` (`publication.yml`) | publie les deux origines et, sur demande, la distribution signée de référence | **manuel seulement**, sur l'étiquette égale à la version de l'application |
+
+Deux points à connaître avant une publication, tous deux dans la [politique de publication](https://github.com/pinfada/railsbox-vault/blob/main/docs/release-policy.md) : pousser une étiquette ne déclenche pas `Publication`, il faut le lancer à la main ; et l'étiquette doit être exactement `v` suivi de la version déclarée par l'application de référence, sinon la publication est refusée. La signature attend ensuite l'approbation du mainteneur dans l'environnement protégé `distribution-signee`.
+
 ## Au quotidien
 
 | Commande | Ce qu'elle fait | Durée indicative |

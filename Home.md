@@ -6,23 +6,31 @@ Ce wiki est un **point d'entrée**. La documentation de référence vit dans le 
 
 ## Où en est le projet ?
 
-> **Pas encore utilisable.** RailsBox Vault est expérimental, ne protège aucune donnée réelle et ne doit pas être utilisé en production. Voir [État du projet](État-du-projet) pour les gates et ce qui est réellement prouvé.
+> **Pas encore utilisable.** RailsBox Vault est expérimental, ne protège aucune donnée réelle et ne doit pas être utilisé en production. Voir [État du projet](État-du-projet) pour ce qui est prouvé, ce qui ne l'est pas, et les temps mesurés.
 
-En une phrase, au 19 septembre 2026 : la **persistance locale**, la **résilience transactionnelle** et la **reprise** (instantané chiffré, ADR 0024) sont démontrées de bout en bout sur une vraie application Rails ; le volume est chiffré au **format v4**, chaque domaine sous sa propre clé dérivée (ADR 0033–0036), après une revue externe adverse qui a trouvé un CRITICAL et un HIGH, tous deux corrigés, et que le mainteneur a reconnue tierce (#20 clos le 12 septembre) ; **les jalons 0 à 5 sont clos**. Le produit a un **parcours** (épique #195) : la page Rails réelle est servie dans le cadre (ADR 0038), sauvegarder, restaurer et révoquer sont des gestes de la coquille (ADR 0039), neuf étapes guident une personne non technique un écran à la fois (ADR 0040), et leur mise en forme est mesurée sur trois moteurs. Depuis le 18 et le 19 septembre : **#239** (PR #244) distingue la visite de l'accueil quotidien — un coffre déjà installé ouvre sur l'écran « travailler », la preuve qu'une feuille de récupération a ouvert vit dans le coffre lui-même, et la révocation d'urgence de fin de visite devient facultative ; et **#236**, « installer une application Rails extérieure », est livré en deux tranches — T1 (PR #237, ADR 0041) sépare le paquet applicatif du disque de données, T2 (PR #249, ADR 0042) décide du déphasage de versions avant tout boot et reprend une mise à jour interrompue sans perte de donnée (voir [Installer une application Rails extérieure](Installer-une-application-Rails-extérieure)). Depuis le 19 septembre, les 36 issues ouvertes sont traitées par **lots** plutôt qu'une à une — voir [Stratégie de traitement des issues](Stratégie-de-traitement-des-issues) — le lot A (#250, critique, #251, #252, #197) est en cours. Reste toujours le **gate humain** de l'épique #195 — une relecture par une personne non technique que le mainteneur désigne. Les gates de sécurité restent fermés.
+Au 15 décembre 2026 :
+
+- **Le produit se juge sur un parcours de bout en bout** : ouvrir un lien « Ouvrir dans un coffre », créer le coffre avec une phrase, voir une vraie application Rails répondre, y écrire, fermer l'onglet, rouvrir le lendemain et retrouver ses données. Six des sept étapes sont vertes sous Chromium.
+- **Les temps** : en réseau rapide, Rails répond en 48 s au plus lent ; la réouverture prend moins de 7 s. Sur une connexion domestique à 50 Mbit/s, la création prend encore 69 s : l'objectif de 60 secondes n'y est pas tenu.
+- **La distribution** est signée sans clé, par Sigstore (ADR 0059). La première publication officielle est lancée sur l'étiquette `v1.1.0` et attend l'approbation du mainteneur.
+- **Une application Rails extérieure non modifiée** démarre dans un coffre, sur SQLite ou PostgreSQL (ADR 0055 à 0057).
+- **Navigateurs** : Chrome et Edge sur ordinateur. Firefox ne démarre pas l'application, Safari n'a jamais été mesuré.
+- **Les gates de sécurité restent fermés**, et la séance où une personne extérieure suit le parcours sans aide n'a pas encore eu lieu (#195).
 
 ## Pages
 
-- [État du projet](État-du-projet) — jalons clos, gates, ce qui est prouvé et ce qui ne l'est pas.
+- [État du projet](État-du-projet) — le parcours étape par étape, les temps mesurés, les gates, ce qui est prouvé et ce qui ne l'est pas.
 - [Décisions d'architecture](Décisions-d'architecture) — index des ADR, une ligne par décision.
 - [Commandes et suites de tests](Commandes-et-suites-de-tests) — quoi lancer, ce que chaque suite prouve, combien de temps elle prend.
-- [Installer une application Rails extérieure](Installer-une-application-Rails-extérieure) — fabriquer un paquet, publier une mise à jour, ce que la personne voit.
-- [Stratégie de traitement des issues](Stratégie-de-traitement-des-issues) — pourquoi et comment les issues sont désormais regroupées en lots, la table des lots, l'ordre des vagues.
+- [Installer une application Rails extérieure](Installer-une-application-Rails-extérieure) — ce que l'application doit respecter, fabriquer un paquet, le distribuer signé, publier une mise à jour.
+- [Stratégie de traitement des issues](Stratégie-de-traitement-des-issues) — pourquoi les issues sont regroupées en lots, et où en est chaque lot.
 - [Glossaire](Glossaire) — coquille, origine applicative, barrière, génération, manifeste, archive, oracle…
 - [Contribuer](Contribuer) — le contrat d'une tranche, la boucle TDD, les niveaux de preuve.
 
 ## Liens
 
-- [Feuille de route](https://github.com/pinfada/railsbox-vault/blob/main/docs/roadmap.md) et [index de progression #31](https://github.com/pinfada/railsbox-vault/issues/31)
+- [Feuille de route](https://github.com/pinfada/railsbox-vault/blob/main/docs/roadmap.md), [index de progression #31](https://github.com/pinfada/railsbox-vault/issues/31) et [suivi du parcours #347](https://github.com/pinfada/railsbox-vault/issues/347)
+- [Limites de cette version](https://github.com/pinfada/railsbox-vault/blob/main/docs/limites-de-cette-version.md) · [Politique de publication](https://github.com/pinfada/railsbox-vault/blob/main/docs/release-policy.md)
 - [Vision](https://github.com/pinfada/railsbox-vault/blob/main/docs/vision.md) · [Exigences produit](https://github.com/pinfada/railsbox-vault/blob/main/docs/product-requirements.md) · [Architecture](https://github.com/pinfada/railsbox-vault/blob/main/docs/architecture.md)
 - [Modèle de menace](https://github.com/pinfada/railsbox-vault/blob/main/SECURITY.md) · [Attributs de qualité](https://github.com/pinfada/railsbox-vault/blob/main/docs/quality-attributes.md) · [Compatibilité](https://github.com/pinfada/railsbox-vault/blob/main/docs/compatibility.md)
 - Projet frère : [RailsBox Live](https://github.com/pinfada/railsbox) (démonstration publique, isolée et jetable — un autre contrat produit).

@@ -13,4 +13,5 @@
 
 - [Dépôt](https://github.com/pinfada/railsbox-vault)
 - [Feuille de route #31](https://github.com/pinfada/railsbox-vault/issues/31)
+- [Suivi du parcours #347](https://github.com/pinfada/railsbox-vault/issues/347)
 - [`docs/`](https://github.com/pinfada/railsbox-vault/tree/main/docs)

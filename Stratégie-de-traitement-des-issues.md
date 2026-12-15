@@ -3,6 +3,25 @@
 _Décidée le 19 septembre 2026, sur demande du mainteneur (« regrouper les issues qui peuvent l'être
 et les traiter en même temps ») : [commentaire sur #31](https://github.com/pinfada/railsbox-vault/issues/31#issuecomment-5744955316), qui fait foi. Cette page le reprend fidèlement._
 
+> **Où en sont les lots, au 15 décembre 2026.** La règle ci-dessous tient toujours ; la table plus bas est le relevé du 19 septembre, conservé pour l'histoire.
+>
+> | Lot | État |
+> | --- | --- |
+> | A `lot:parcours-critiques` | **clos** (#250, #251, #252, #197 fermées le 20 septembre) |
+> | B `lot:parcours-restes` | première série close (#246, #242, #223) ; restent #297 et #337, ouvertes depuis |
+> | H `lot:dette-structurelle` | **clos** (#191, 3 octobre) |
+> | D `lot:artefacts` | magasin d'artefacts et réserve hors connexion livrés (ADR 0044, 0046, 0048 ; #151, #124 et #299 fermées) ; restent #247, #238, #67, #322, #361 |
+> | C `lot:cles-et-emplacements` | **clos** pour #218 et #245 (4 décembre, ADR 0061 et 0062) ; reste #313 |
+> | E `lot:intermittents-vm` | ouvert : #243, #165, et huit intermittents relevés depuis (#271, #284, #307, #320, #324, #327, #330, #340) |
+> | F `lot:webkit` | #231 close (26 novembre, ADR 0047) ; restent #217, #306, #309 |
+> | G `lot:image-et-v86` | ouvert : #232, #212, #271 |
+> | I `lot:isolation-mesures` | ouvert : #126, #76, #176 |
+> | J `lot:applications-tierces` | **commencé sans attendre le jalon 6**, sur exigence du mainteneur (#272) : ADR 0055 à 0057 ; restent #343, #360, #210, #248 |
+>
+> Labels apparus depuis : `lot:ci` (#301, #335, #336) et `lot:format-de-volume` (#276).
+>
+> Depuis le 14 décembre, la priorité n'est plus l'ordre des vagues mais le **parcours de bout en bout** suivi par [#347](https://github.com/pinfada/railsbox-vault/issues/347) : plusieurs pistes à fichiers disjoints avancent en parallèle, chacune avec une preuve jouée et chronométrée. Voir [État du projet](État-du-projet).
+
 ## Pourquoi
 
 Une PR coûte son développement **plus** ses contrôles : sur T2 de #236, les contrôles (veille, revue

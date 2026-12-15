@@ -31,6 +31,13 @@ Un simple « tests ajoutés » n'est pas une preuve : la sortie réelle du rouge
 
 `main` est protégée : historique linéaire, conversations résolues, et le job CI **« Qualité et tests »** vert — depuis la PR #224 (17 septembre), un job final qui exige le **succès** des « Vérifications du produit » (`npm run check`), de la couverture unitaire sur Node 22 et 24 (`npm run test:coverage`, planchers 90 / 85 / 85) et des audits npm et Bundler (`security.yml`), et refuse un résultat sauté, annulé ou absent ; « Campagnes de mutation » reste requis. Le serveur local refuse tout en-tête `Host` autre que son couple hôte:port ; seul un alias déclaré au lancement (`--alias`, posé par la configuration Playwright pour `localhost`) est servi. Les suites longues (« Intégration VM », « Reprise MVP », « Image de référence ») sont périodiques ou déclenchées par la PR et ne bloquent pas la fusion — mais un échec y est un fait à expliquer, pas à ignorer.
 
+## Fusion (règle en vigueur, [`AGENTS.md`](https://github.com/pinfada/railsbox-vault/blob/main/AGENTS.md))
+
+- Aucune fusion sans CI requise verte **et** relecture approuvée par un autre fournisseur.
+- Un ADR qui touche le format, la cryptographie, la frontière de confiance ou la récupération demande l'accord du propriétaire.
+- La distribution signée demande l'approbation humaine du mainteneur, dans l'environnement protégé `distribution-signee` ; la création des étiquettes `v*` est réservée et leur déplacement interdit ([politique de publication](https://github.com/pinfada/railsbox-vault/blob/main/docs/release-policy.md)).
+- Une mesure prise dans un bac à sable partagé n'est pas une preuve : elle se dit comme telle.
+
 ## Conventions
 
 Tout en français : code, commits (format conventionnel `type: description`), PR, documentation. Fichiers sous 800 lignes, fonctions sous 50, erreurs typées, pas de `console.log`, pas de mutation d'objets partagés.
